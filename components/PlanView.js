@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import { flushSync } from "react-dom";
 import { formatDay, formatHours, formatRange } from "@/lib/format";
 import {
@@ -6,6 +9,7 @@ import {
   OPPORTUNITY_TYPES,
 } from "@/lib/opportunity";
 import { groupFreeDays } from "@/lib/planner";
+import DayHoursForm from "./DayHoursForm";
 
 function Message({ children }) {
   return <p className="text-zinc-600 dark:text-zinc-400">{children}</p>;
@@ -46,16 +50,61 @@ function OpportunityLine({ opportunity }) {
   );
 }
 
-// One day, with its opportunities, its sessions and its button.
-function DayCard({ day, opportunities, today, onMissDay, onUndoDay }) {
+// A button on a day. The date is only read out by screen readers.
+function DayButton({ label, date, onClick, main = false }) {
+  const colours = main
+    ? "bg-green-700 text-white hover:bg-green-800"
+    : "border border-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800";
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`${label}: ${formatDay(date)}`}
+      className={`min-h-11 rounded-lg px-3 py-2 text-sm font-medium ${colours}`}
+    >
+      {label}
+    </button>
+  );
+}
+
+const CARD_COLOURS = {
+  missed:
+    "border-dashed border-amber-600 bg-amber-50 dark:border-amber-500 dark:bg-amber-950",
+  completed:
+    "border-green-700 bg-green-50 dark:border-green-500 dark:bg-green-950",
+  normal: "border-zinc-300 dark:border-zinc-700",
+};
+
+// One day, with its opportunities, its sessions and its buttons.
+function DayCard({ day, data, opportunities, today, actions }) {
+  const [isEditing, setIsEditing] = useState(false);
   const { date, missed, sessions } = day;
   const isFuture = date > today;
   const isPast = date < today;
+  const isToday = date === today;
+  const isCompleted = data.completedDates.includes(date);
+  // A missed or completed day must be undone before anything else can change.
+  const isOpen = !missed && !isCompleted;
+  const ownHours = data.hoursByDate[date]; // undefined on a usual day
+
+  const status = missed ? "missed" : isCompleted ? "completed" : "normal";
   const cardId = `day-${date}`;
+  const hoursId = `hours-${date}`;
 
   // The button that was pressed goes away, so keyboard users would lose their
   // place. We update the screen at once, then move the focus to this day.
   function changeDay(change) {
+    flushSync(() => {
+      setIsEditing(false);
+      change();
+    });
+    const card = document.getElementById(cardId);
+    // The day may now be inside a closed group of days, so open it.
+    card?.closest("details")?.setAttribute("open", "");
+    card?.focus();
+  }
+
+  function miss() {
     // A missed day in the past can't be undone, so ask first.
     if (isPast) {
       const sure = window.confirm(
@@ -63,30 +112,23 @@ function DayCard({ day, opportunities, today, onMissDay, onUndoDay }) {
       );
       if (!sure) return;
     }
-
-    flushSync(() => change(date));
-    const card = document.getElementById(cardId);
-    // The day may now be inside a closed group of days, so open it.
-    card?.closest("details")?.setAttribute("open", "");
-    card?.focus();
+    changeDay(() => actions.miss(date));
   }
 
-  const missLabel = isFuture ? "I can't study this day" : "I missed this day";
-  const buttonLabel = missed ? "Undo" : missLabel;
+  function startEditing() {
+    flushSync(() => setIsEditing(true));
+    document.getElementById(hoursId)?.focus();
+  }
 
   return (
     <div
       id={cardId}
       tabIndex={-1}
-      className={`rounded-lg border p-4 ${
-        missed
-          ? "border-dashed border-amber-600 bg-amber-50 dark:border-amber-500 dark:bg-amber-950"
-          : "border-zinc-300 dark:border-zinc-700"
-      }`}
+      className={`rounded-lg border p-4 ${CARD_COLOURS[status]}`}
     >
       <h3 className="font-medium">
         {formatDay(date)}{" "}
-        {date === today && (
+        {isToday && (
           <span className="ml-1 rounded bg-green-100 px-2 py-0.5 text-sm text-green-900 dark:bg-green-900 dark:text-green-100">
             Today
           </span>
@@ -98,11 +140,22 @@ function DayCard({ day, opportunities, today, onMissDay, onUndoDay }) {
           {isFuture ? "Can't study this day" : "Missed"}
         </p>
       )}
+      {isCompleted && (
+        <p className="mt-1 font-medium text-green-800 dark:text-green-300">
+          Completed
+        </p>
+      )}
       {!missed && sessions.length === 0 && (
         <p className="mt-1 text-green-700 dark:text-green-400">
           {opportunities.length > 0
             ? "No study planned"
             : "Free day: nothing to study"}
+        </p>
+      )}
+      {!isPast && isOpen && ownHours !== undefined && (
+        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          {formatHours(ownHours, "free")} on this day, usually{" "}
+          {data.hoursPerDay}
         </p>
       )}
       {opportunities.length > 0 && (
@@ -125,16 +178,53 @@ function DayCard({ day, opportunities, today, onMissDay, onUndoDay }) {
         </ul>
       )}
 
-      {/* A missed day in the past can't be undone. */}
-      {!(missed && isPast) && (
-        <button
-          type="button"
-          onClick={() => changeDay(missed ? onUndoDay : onMissDay)}
-          aria-label={`${buttonLabel}: ${formatDay(date)}`}
-          className="mt-3 h-11 rounded-lg border border-zinc-500 px-3 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-500 dark:hover:bg-zinc-800"
-        >
-          {buttonLabel}
-        </button>
+      {isEditing ? (
+        <DayHoursForm
+          id={hoursId}
+          startHours={ownHours ?? data.hoursPerDay}
+          onSave={(hours) => changeDay(() => actions.setHours(date, hours))}
+          onCancel={() => changeDay(() => {})}
+        />
+      ) : (
+        <div className="mt-3 flex flex-wrap gap-2 empty:hidden">
+          {isToday && isOpen && sessions.length > 0 && (
+            <DayButton
+              label="I completed this"
+              date={date}
+              onClick={() => changeDay(() => actions.complete(date))}
+              main
+            />
+          )}
+          {isOpen && (
+            <DayButton
+              label={isFuture ? "I can't study this day" : "I missed this day"}
+              date={date}
+              onClick={miss}
+            />
+          )}
+          {!isPast && isOpen && (
+            <DayButton label="Change hours" date={date} onClick={startEditing} />
+          )}
+          {!isPast && isOpen && ownHours !== undefined && (
+            <DayButton
+              label={`Use usual ${formatHours(data.hoursPerDay)}`}
+              date={date}
+              onClick={() => changeDay(() => actions.resetHours(date))}
+            />
+          )}
+          {/* Past days are a record, so they can't be undone. */}
+          {!isPast && !isOpen && (
+            <DayButton
+              label="Undo"
+              date={date}
+              onClick={() =>
+                changeDay(() =>
+                  missed ? actions.undoMiss(date) : actions.undoComplete(date),
+                )
+              }
+            />
+          )}
+        </div>
       )}
     </div>
   );
@@ -158,21 +248,20 @@ function DayGroup({ title, days, showDay }) {
 }
 
 // This component only shows the plan. It does no planning itself.
+// `actions` has one function for each button on a day.
 export default function PlanView({
-  plan,
+  data,
   today,
-  subjects,
-  opportunities,
   warnings,
   revisionNotes,
-  hasHours,
-  onMissDay,
-  onUndoDay,
+  actions,
 }) {
+  const { plan, subjects, opportunities, hoursPerDay } = data;
+
   if (subjects.length === 0) {
     return <Message>Add a subject to see your study plan here.</Message>;
   }
-  if (!hasHours) {
+  if (hoursPerDay === null) {
     return <Message>Enter your free hours per day to see your plan.</Message>;
   }
 
@@ -195,10 +284,10 @@ export default function PlanView({
     return (
       <DayCard
         day={day}
+        data={data}
         opportunities={getOpportunities(day)}
         today={today}
-        onMissDay={onMissDay}
-        onUndoDay={onUndoDay}
+        actions={actions}
       />
     );
   }

@@ -2,10 +2,19 @@
 
 import { use, useEffect, useState } from "react";
 import { browser, flushSync } from "react-dom";
+import {
+  completeDay,
+  getHoursDone,
+  missDate,
+  resetDateHours,
+  setDateHours,
+  undoCompleted,
+  undoMissed,
+} from "@/lib/days";
 import { makeExample } from "@/lib/example";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatHours } from "@/lib/format";
 import { replanAll } from "@/lib/opportunity";
-import { getRevisionNotes, getWarnings, markDayMissed } from "@/lib/planner";
+import { getRevisionNotes, getWarnings } from "@/lib/planner";
 import { clearData, emptyData, loadData, saveData } from "@/lib/storage";
 import HoursForm from "./HoursForm";
 import OpportunitySection from "./OpportunitySection";
@@ -33,7 +42,7 @@ export default function StudyApp() {
   const [screenKey, setScreenKey] = useState(0);
   // Fills the opportunity form after "Try an example". Otherwise null.
   const [exampleOpportunity, setExampleOpportunity] = useState(null);
-  const { subjects, hoursPerDay, missedDates, opportunities, plan } = data;
+  const { subjects, hoursPerDay, opportunities, plan } = data;
 
   // A phone can keep the page open overnight. When the student comes back to
   // it, check which day it is.
@@ -46,7 +55,7 @@ export default function StudyApp() {
   // Every change goes through here, so the plan is always up to date and
   // always respects missed days and accepted opportunities. It is also the
   // only place that saves, so opening the app never changes the saved data.
-  // Days before today stay the same.
+  // Days before today stay the same, and so does today once it is completed.
   function update(changes) {
     const newData = { ...data, ...changes };
     // Without valid free hours we keep the old plan, but don't show it.
@@ -102,18 +111,15 @@ export default function StudyApp() {
     update({ subjects: subjects.filter((subject) => subject.id !== id) });
   }
 
-  function markMissed(date) {
-    update({
-      missedDates: [...missedDates, date],
-      plan: markDayMissed(plan, date),
-    });
-  }
-
-  function undoMissed(date) {
-    update({
-      missedDates: missedDates.filter((missedDate) => missedDate !== date),
-    });
-  }
+  // What the buttons on each day do. The rules are in lib/days.js.
+  const dayActions = {
+    miss: (date) => update(missDate(data, date)),
+    undoMiss: (date) => update(undoMissed(data, date)),
+    complete: (date) => update(completeDay(data, date)),
+    undoComplete: (date) => update(undoCompleted(data, date)),
+    setHours: (date, hours) => update(setDateHours(data, date, hours)),
+    resetHours: (date) => update(resetDateHours(data, date)),
+  };
 
   // Warnings and notes only help while there is still time to study.
   const upcoming = subjects.filter((subject) => subject.examDate > today);
@@ -121,8 +127,10 @@ export default function StudyApp() {
   const isEmpty =
     subjects.length === 0 &&
     hoursPerDay === null &&
-    missedDates.length === 0 &&
-    opportunities.length === 0;
+    opportunities.length === 0 &&
+    data.missedDates.length === 0 &&
+    data.completedDates.length === 0 &&
+    Object.keys(data.hoursByDate).length === 0;
 
   return (
     <main
@@ -187,7 +195,8 @@ export default function StudyApp() {
                     Exam: {formatDate(subject.examDate)}
                   </p>
                   <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                    Study hours needed: {subject.hoursNeeded}
+                    {getHoursDone(data, today, subject.id)} of{" "}
+                    {formatHours(subject.hoursNeeded, "study")} done
                   </p>
                 </div>
                 <button
@@ -223,15 +232,11 @@ export default function StudyApp() {
       <section>
         <h2 className="mb-4 text-xl font-semibold">Your plan</h2>
         <PlanView
-          plan={plan}
+          data={data}
           today={today}
-          subjects={subjects}
-          opportunities={opportunities}
           warnings={getWarnings(plan, upcoming)}
           revisionNotes={getRevisionNotes(plan, upcoming)}
-          hasHours={hoursPerDay !== null}
-          onMissDay={markMissed}
-          onUndoDay={undoMissed}
+          actions={dayActions}
         />
       </section>
 

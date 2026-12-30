@@ -64,7 +64,9 @@ export default function OpportunityResult({
     (change) => change.extraHoursShort > 0 || change.revisionHoursLost > 0,
   );
   const extra = suggestions?.extraHoursPerDay ?? null;
-  const studyHours = getStudyHours(hoursPerDay, accepted);
+  // The usual hours a day, now and with the extra hours.
+  const usualHours = getStudyHours(hoursPerDay, accepted);
+  const newHours = getStudyHours(hoursPerDay, accepted, extra ?? 0);
   const hasNice = accepted.some((item) => item.priority === "nice");
 
   return (
@@ -128,8 +130,8 @@ export default function OpportunityResult({
             onClick={() => onAccept({ extraHours: extra })}
             className={mainButtonStyle}
           >
-            Accept and study {formatHours(studyHours + extra)} a day instead of{" "}
-            {studyHours}
+            Accept and add {formatHours(extra, "study")} a day (usually{" "}
+            {newHours} instead of {usualHours})
           </button>
         )}
         {suggestions?.canDrop.map((item) => (

@@ -1,12 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { isValidHours } from "@/lib/planner";
 import { Field } from "./SubjectForm";
-
-// Free hours must be above 0 and at most 24.
-function isValid(hours) {
-  return hours > 0 && hours <= 24;
-}
 
 // `startHours` is the saved number, or null if there is none yet.
 export default function HoursForm({ startHours, onChangeHours }) {
@@ -19,7 +15,7 @@ export default function HoursForm({ startHours, onChangeHours }) {
     const hours = Number(newText);
     setText(newText);
 
-    if (isValid(hours)) {
+    if (isValidHours(hours)) {
       setError("");
       onChangeHours(hours);
     } else {
