@@ -1,12 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import {
-  ALL_DAY_HOURS,
-  findOpportunityErrors,
-  OPPORTUNITY_TYPES,
-} from "@/lib/opportunity";
+import { findOpportunityErrors, OPPORTUNITY_TYPES } from "@/lib/opportunity";
 import { Field, getLatestDate, getToday } from "./SubjectForm";
+import TimeFields, { emptyTimes, readTimes } from "./TimeFields";
 
 const PRIORITIES = { must: "Must do", nice: "Nice to have" };
 
@@ -16,10 +13,11 @@ const PRIORITIES = { must: "Must do", nice: "Nice to have" };
 export default function OpportunityForm({ startValues, onCheck, onEdit }) {
   const [name, setName] = useState(startValues?.name ?? "");
   const [type, setType] = useState("hackathon");
-  const [startDate, setStartDate] = useState(startValues?.startDate ?? "");
-  const [endDate, setEndDate] = useState(startValues?.endDate ?? "");
-  const [allDay, setAllDay] = useState(true);
-  const [hours, setHours] = useState("");
+  const [times, setTimes] = useState({
+    ...emptyTimes,
+    startDate: startValues?.startDate ?? "",
+    endDate: startValues?.endDate ?? "",
+  });
   const [priority, setPriority] = useState("must");
   const [errors, setErrors] = useState({});
 
@@ -27,7 +25,7 @@ export default function OpportunityForm({ startValues, onCheck, onEdit }) {
     const newType = event.target.value;
     setType(newType);
     // Daily practice only takes part of a day.
-    if (newType === "practice") setAllDay(false);
+    if (newType === "practice") setTimes({ ...times, allDay: false });
   }
 
   function handleSubmit(event) {
@@ -36,9 +34,7 @@ export default function OpportunityForm({ startValues, onCheck, onEdit }) {
     const values = {
       name: name.trim(),
       type,
-      startDate,
-      endDate,
-      hoursPerDay: allDay ? ALL_DAY_HOURS : Number(hours),
+      ...readTimes(times),
       priority,
     };
     const newErrors = findOpportunityErrors(
@@ -80,50 +76,12 @@ export default function OpportunityForm({ startValues, onCheck, onEdit }) {
           </option>
         ))}
       </Field>
-      <Field
-        id="opportunity-start"
-        label="Start date"
-        type="date"
-        max="9999-12-31"
-        value={startDate}
-        onChange={(event) => setStartDate(event.target.value)}
-        error={errors.startDate}
+      <TimeFields
+        idStart="opportunity"
+        times={times}
+        errors={errors}
+        onChange={(change) => setTimes({ ...times, ...change })}
       />
-      <Field
-        id="opportunity-end"
-        label="End date"
-        type="date"
-        max="9999-12-31"
-        value={endDate}
-        onChange={(event) => setEndDate(event.target.value)}
-        error={errors.endDate}
-      />
-
-      <label className="flex min-h-11 items-center gap-3 font-medium">
-        <input
-          id="opportunity-all-day"
-          type="checkbox"
-          checked={allDay}
-          onChange={(event) => setAllDay(event.target.checked)}
-          className="size-5"
-        />
-        It takes all day
-      </label>
-      {!allDay && (
-        <Field
-          id="opportunity-hours"
-          label="Hours per day"
-          type="number"
-          inputMode="decimal"
-          placeholder="For example, 1"
-          min="0"
-          max="24"
-          step="0.5"
-          value={hours}
-          onChange={(event) => setHours(event.target.value)}
-          error={errors.hoursPerDay}
-        />
-      )}
 
       <fieldset>
         <legend className="font-medium">How important is it?</legend>

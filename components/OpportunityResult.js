@@ -1,4 +1,4 @@
-import { formatDate, formatHours } from "@/lib/format";
+import { formatDate, formatHours, formatLoss } from "@/lib/format";
 import { getStudyHours, MAX_EXTRA_HOURS } from "@/lib/opportunity";
 
 const buttonStyle =
@@ -36,16 +36,6 @@ function getMessage(status, suggestions) {
     heading: "Yes, go for it!",
     reason: "All your study and revision hours still fit.",
   };
-}
-
-// For example, "Physics would lose 2 study hours and 4 revision hours."
-function describeLoss({ name, extraHoursShort, revisionHoursLost }) {
-  const parts = [];
-  if (extraHoursShort > 0) parts.push(formatHours(extraHoursShort, "study"));
-  if (revisionHoursLost > 0) {
-    parts.push(formatHours(revisionHoursLost, "revision"));
-  }
-  return `${name} would lose ${parts.join(" and ")}.`;
 }
 
 // Shows the answer from checkOpportunity. It decides nothing itself.
@@ -98,7 +88,7 @@ export default function OpportunityResult({
         <ul className="list-disc space-y-1 pl-5">
           {losses.map((change) => (
             <li key={change.subjectId} className="wrap-break-word">
-              {describeLoss(change)}
+              {change.name} would lose {formatLoss(change)}.
             </li>
           ))}
         </ul>

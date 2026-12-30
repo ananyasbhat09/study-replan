@@ -11,11 +11,13 @@ import {
   undoCompleted,
   undoMissed,
 } from "@/lib/days";
+import { addEvent, removeEvent } from "@/lib/events";
 import { makeExample } from "@/lib/example";
 import { formatDate, formatHours } from "@/lib/format";
 import { replanAll } from "@/lib/opportunity";
 import { getRevisionNotes, getWarnings } from "@/lib/planner";
 import { clearData, emptyData, loadData, saveData } from "@/lib/storage";
+import Calendar from "./Calendar";
 import HoursForm from "./HoursForm";
 import OpportunitySection from "./OpportunitySection";
 import PlanView from "./PlanView";
@@ -87,7 +89,7 @@ export default function StudyApp() {
 
   function clearAll() {
     const sure = window.confirm(
-      "Are you sure? This deletes all your subjects, opportunities and your plan. You can't undo it.",
+      "Are you sure? This deletes all your subjects, opportunities, personal events and your plan. You can't undo it.",
     );
     if (!sure) return;
 
@@ -111,7 +113,8 @@ export default function StudyApp() {
     update({ subjects: subjects.filter((subject) => subject.id !== id) });
   }
 
-  // What the buttons on each day do. The rules are in lib/days.js.
+  // What the buttons on each day do. The rules are in lib/days.js and
+  // lib/events.js.
   const dayActions = {
     miss: (date) => update(missDate(data, date)),
     undoMiss: (date) => update(undoMissed(data, date)),
@@ -119,6 +122,8 @@ export default function StudyApp() {
     undoComplete: (date) => update(undoCompleted(data, date)),
     setHours: (date, hours) => update(setDateHours(data, date, hours)),
     resetHours: (date) => update(resetDateHours(data, date)),
+    addEvent: (event) => update(addEvent(data, event)),
+    removeEvent: (id) => update(removeEvent(data, id)),
   };
 
   // Warnings and notes only help while there is still time to study.
@@ -128,6 +133,7 @@ export default function StudyApp() {
     subjects.length === 0 &&
     hoursPerDay === null &&
     opportunities.length === 0 &&
+    data.events.length === 0 &&
     data.missedDates.length === 0 &&
     data.completedDates.length === 0 &&
     Object.keys(data.hoursByDate).length === 0;
@@ -228,6 +234,11 @@ export default function StudyApp() {
           update({ opportunities: newOpportunities })
         }
       />
+
+      <section>
+        <h2 className="mb-4 text-xl font-semibold">Your calendar</h2>
+        <Calendar data={data} today={today} actions={dayActions} />
+      </section>
 
       <section>
         <h2 className="mb-4 text-xl font-semibold">Your plan</h2>
