@@ -11,8 +11,8 @@ export function getToday() {
   return `${year}-${month}-${day}`;
 }
 
-// Returns the same day next year. This is the latest exam date we accept.
-function getLatestExamDate() {
+// Returns the same day next year. This is the latest date we accept.
+export function getLatestDate() {
   const today = getToday();
   const nextYear = Number(today.slice(0, 4)) + 1;
   return `${nextYear}${today.slice(4)}`;
@@ -28,7 +28,7 @@ function findErrors(name, examDate, hours) {
     errors.examDate = "Choose an exam date.";
   } else if (examDate <= getToday()) {
     errors.examDate = "The exam date must be after today.";
-  } else if (examDate > getLatestExamDate()) {
+  } else if (examDate > getLatestDate()) {
     errors.examDate = "The exam date can't be more than 1 year away.";
   }
   // Number("") is 0, so an empty box is caught here too.
@@ -39,20 +39,24 @@ function findErrors(name, examDate, hours) {
 }
 
 // One label, one input and its error message.
+// If it has children (the <option>s), it shows a drop-down list instead.
 // `...inputProps` passes everything else (type, value...) to the input.
-export function Field({ id, label, error, ...inputProps }) {
+export function Field({ id, label, error, children, ...inputProps }) {
+  const Control = children ? "select" : "input";
   return (
     <div>
       <label htmlFor={id} className="mb-1 block font-medium">
         {label}
       </label>
-      <input
+      <Control
         id={id}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-error` : undefined}
         className="block h-12 w-full rounded-lg border border-zinc-400 bg-white px-3 text-base text-zinc-900 aria-invalid:border-red-600 dark:scheme-dark dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100 dark:aria-invalid:border-red-400"
         {...inputProps}
-      />
+      >
+        {children}
+      </Control>
       {error && (
         <p
           id={`${id}-error`}

@@ -1,66 +1,60 @@
 "use client";
 
 import { useState } from "react";
-import { getRevisionNotes, getWarnings, replan } from "@/lib/planner";
+import { formatDate } from "@/lib/format";
+import { replanAll } from "@/lib/opportunity";
+import { getRevisionNotes, getWarnings } from "@/lib/planner";
 import HoursForm from "./HoursForm";
+import OpportunitySection from "./OpportunitySection";
 import PlanView from "./PlanView";
 import SubjectForm, { getToday } from "./SubjectForm";
 
-// Turns "2027-01-07" into "7 January 2027".
-// Using UTC on both sides means time zones can't shift the day.
-function formatDate(date) {
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-}
+// Everything the app remembers, in one place.
+const emptyData = {
+  subjects: [],
+  hoursPerDay: null, // null means "no valid number yet"
+  missedDates: [],
+  opportunities: [], // the ones the student has accepted
+  plan: [],
+};
 
 export default function StudyApp() {
-  const [subjects, setSubjects] = useState([]);
-  const [hoursPerDay, setHoursPerDay] = useState(null);
+  const [data, setData] = useState(emptyData);
+  const { subjects, hoursPerDay, missedDates, opportunities, plan } = data;
 
-  const [missedDates, setMissedDates] = useState([]);
-  const [plan, setPlan] = useState([]);
-
-  // Every change goes through here, so the plan is always up to date.
+  // Every change goes through here, so the plan is always up to date and
+  // always respects missed days and accepted opportunities.
   // Days before `fromDate` stay the same.
-  function update(newSubjects, newHours, newMissedDates, fromDate) {
-    setSubjects(newSubjects);
-    setHoursPerDay(newHours);
-    setMissedDates(newMissedDates);
+  function update(changes, fromDate = getToday()) {
+    const newData = { ...data, ...changes };
     // Without valid free hours we keep the old plan, but don't show it.
-    if (newHours !== null) {
-      setPlan(replan(plan, newSubjects, newHours, fromDate, newMissedDates));
+    if (newData.hoursPerDay !== null) {
+      newData.plan = replanAll(newData, fromDate);
     }
+    setData(newData);
   }
 
   function addSubject(subject) {
     // The time in milliseconds gives each subject its own id.
     const newSubject = { id: String(Date.now()), ...subject };
-    update([...subjects, newSubject], hoursPerDay, missedDates, getToday());
+    update({ subjects: [...subjects, newSubject] });
   }
 
   function deleteSubject(id) {
-    const others = subjects.filter((subject) => subject.id !== id);
-    update(others, hoursPerDay, missedDates, getToday());
-  }
-
-  function changeHours(newHours) {
-    update(subjects, newHours, missedDates, getToday());
+    update({ subjects: subjects.filter((subject) => subject.id !== id) });
   }
 
   function markMissed(date) {
     // For a past day, plan again from that day. Otherwise start from today.
     const today = getToday();
     const fromDate = date < today ? date : today;
-    update(subjects, hoursPerDay, [...missedDates, date], fromDate);
+    update({ missedDates: [...missedDates, date] }, fromDate);
   }
 
   function undoMissed(date) {
-    const others = missedDates.filter((missedDate) => missedDate !== date);
-    update(subjects, hoursPerDay, others, getToday());
+    update({
+      missedDates: missedDates.filter((missedDate) => missedDate !== date),
+    });
   }
 
   return (
@@ -115,16 +109,24 @@ export default function StudyApp() {
 
       <section>
         <h2 className="mb-4 text-xl font-semibold">Your free time</h2>
-        <HoursForm onChangeHours={changeHours} />
+        <HoursForm onChangeHours={(hours) => update({ hoursPerDay: hours })} />
       </section>
+
+      <OpportunitySection
+        data={data}
+        onChange={(newOpportunities) =>
+          update({ opportunities: newOpportunities })
+        }
+      />
 
       <section>
         <h2 className="mb-4 text-xl font-semibold">Your plan</h2>
         <PlanView
           plan={plan}
+          subjects={subjects}
+          opportunities={opportunities}
           warnings={getWarnings(plan, subjects)}
           revisionNotes={getRevisionNotes(plan, subjects)}
-          hasSubjects={subjects.length > 0}
           hasHours={hoursPerDay !== null}
           onMissDay={markMissed}
           onUndoDay={undoMissed}

@@ -1,37 +1,12 @@
 import { flushSync } from "react-dom";
+import { formatDay, formatHours, formatRange } from "@/lib/format";
+import {
+  ALL_DAY_HOURS,
+  getOpportunitiesByDate,
+  OPPORTUNITY_TYPES,
+} from "@/lib/opportunity";
 import { groupFreeDays } from "@/lib/planner";
 import { getToday } from "./SubjectForm";
-
-// Turns "2027-01-04" into text. `options` says which parts to show.
-// Using UTC on both sides means time zones can't shift the day.
-function formatDate(date, options) {
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", {
-    ...options,
-    timeZone: "UTC",
-  });
-}
-
-// For example, "Monday, 4 January 2027".
-function formatDay(date) {
-  return formatDate(date, {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-}
-
-// For example, "1 to 11 January" or "30 January to 2 February".
-function formatRange(first, last) {
-  const dayAndMonth = { day: "numeric", month: "long" };
-  const sameMonth = first.slice(0, 7) === last.slice(0, 7);
-  const start = formatDate(first, sameMonth ? { day: "numeric" } : dayAndMonth);
-  return `${start} to ${formatDate(last, dayAndMonth)}`;
-}
-
-function formatHours(hours) {
-  return hours === 1 ? "1 hour" : `${hours} hours`;
-}
 
 function Message({ children }) {
   return <p className="text-zinc-600 dark:text-zinc-400">{children}</p>;
@@ -54,8 +29,26 @@ function Session({ session }) {
   );
 }
 
-// One day, with its sessions and its button.
-function DayCard({ day, today, onMissDay, onUndoDay }) {
+// One line for an opportunity, for example "Hack Fest [Hackathon]   all day".
+function OpportunityLine({ opportunity }) {
+  const { name, type, hoursPerDay } = opportunity;
+  return (
+    <li className="flex justify-between gap-4">
+      <span className="min-w-0 wrap-break-word">
+        {name}{" "}
+        <span className="ml-1 rounded bg-purple-100 px-2 py-0.5 text-sm text-purple-900 dark:bg-purple-900 dark:text-purple-100">
+          {OPPORTUNITY_TYPES[type]}
+        </span>
+      </span>
+      <span className="shrink-0">
+        {hoursPerDay === ALL_DAY_HOURS ? "all day" : formatHours(hoursPerDay)}
+      </span>
+    </li>
+  );
+}
+
+// One day, with its opportunities, its sessions and its button.
+function DayCard({ day, opportunities, today, onMissDay, onUndoDay }) {
   const { date, missed, sessions } = day;
   const isFuture = date > today;
   const isPast = date < today;
@@ -93,8 +86,17 @@ function DayCard({ day, today, onMissDay, onUndoDay }) {
       )}
       {!missed && sessions.length === 0 && (
         <p className="mt-1 text-green-700 dark:text-green-400">
-          Free day: nothing to study
+          {opportunities.length > 0
+            ? "No study planned"
+            : "Free day: nothing to study"}
         </p>
+      )}
+      {opportunities.length > 0 && (
+        <ul className="mt-1 space-y-1">
+          {opportunities.map((opportunity) => (
+            <OpportunityLine key={opportunity.id} opportunity={opportunity} />
+          ))}
+        </ul>
       )}
       {sessions.length > 0 && (
         <ul className="mt-1 space-y-1">
@@ -127,14 +129,15 @@ function DayCard({ day, today, onMissDay, onUndoDay }) {
 // This component only shows the plan. It does no planning itself.
 export default function PlanView({
   plan,
+  subjects,
+  opportunities,
   warnings,
   revisionNotes,
-  hasSubjects,
   hasHours,
   onMissDay,
   onUndoDay,
 }) {
-  if (!hasSubjects) {
+  if (subjects.length === 0) {
     return <Message>Add a subject to see your study plan here.</Message>;
   }
   if (!hasHours) {
@@ -142,11 +145,19 @@ export default function PlanView({
   }
 
   const today = getToday();
+  const byDate = getOpportunitiesByDate(opportunities, subjects);
+  const getOpportunities = (day) => byDate[day.date] ?? [];
+  // Free days are grouped only if they have the same opportunities.
+  const getLabel = (day) =>
+    getOpportunities(day)
+      .map((opportunity) => opportunity.name)
+      .join(", ");
 
   function showDay(day) {
     return (
       <DayCard
         day={day}
+        opportunities={getOpportunities(day)}
         today={today}
         onMissDay={onMissDay}
         onUndoDay={onUndoDay}
@@ -186,7 +197,7 @@ export default function PlanView({
       </Message>
 
       <ol className="space-y-3">
-        {groupFreeDays(plan).map((group) => (
+        {groupFreeDays(plan, getLabel).map((group) => (
           <li key={group[0].date}>
             {group.length === 1 ? (
               showDay(group[0])
@@ -194,7 +205,10 @@ export default function PlanView({
               // <details> opens and closes by itself, with mouse or keyboard.
               <details className="rounded-lg border border-zinc-300 dark:border-zinc-700">
                 <summary className="cursor-pointer p-4 text-green-700 dark:text-green-400">
-                  {formatRange(group[0].date, group.at(-1).date)}: free
+                  {formatRange(group[0].date, group.at(-1).date)}:{" "}
+                  {getLabel(group[0])
+                    ? `${getLabel(group[0])}, no study planned`
+                    : "free"}
                 </summary>
                 <ol className="space-y-3 px-3 pb-3">
                   {group.map((day) => (
