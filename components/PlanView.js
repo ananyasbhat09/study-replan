@@ -14,9 +14,8 @@ function formatHours(hours) {
   return hours === 1 ? "1 hour" : `${hours} hours`;
 }
 
-function formatRevisionNote({ name, revisionDays }) {
-  const days = revisionDays === 1 ? "only 1 revision day" : "no revision days";
-  return `${name} has ${days} before the exam. Aim for 2 if you can.`;
+function formatRevisionNote({ name, revisionHours, targetHours }) {
+  return `${name} has ${revisionHours} of ${targetHours} revision hours.`;
 }
 
 function Message({ children }) {
