@@ -66,7 +66,7 @@ function DayCard({ day, opportunities, today, onMissDay, onUndoDay }) {
 
     flushSync(() => change(date));
     const card = document.getElementById(cardId);
-    // The day may now be inside a closed group of free days, so open it.
+    // The day may now be inside a closed group of days, so open it.
     card?.closest("details")?.setAttribute("open", "");
     card?.focus();
   }
@@ -131,12 +131,29 @@ function DayCard({ day, opportunities, today, onMissDay, onUndoDay }) {
           type="button"
           onClick={() => changeDay(missed ? onUndoDay : onMissDay)}
           aria-label={`${buttonLabel}: ${formatDay(date)}`}
-          className="mt-3 h-11 rounded-lg border border-zinc-400 px-3 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
+          className="mt-3 h-11 rounded-lg border border-zinc-500 px-3 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-500 dark:hover:bg-zinc-800"
         >
           {buttonLabel}
         </button>
       )}
     </div>
+  );
+}
+
+// One line that opens to show several days.
+// <details> opens and closes by itself, with mouse or keyboard.
+function DayGroup({ title, days, showDay }) {
+  return (
+    <details className="rounded-lg border border-zinc-300 dark:border-zinc-700">
+      <summary className="cursor-pointer rounded-lg p-4 font-medium wrap-break-word">
+        {title}
+      </summary>
+      <ol className="space-y-3 px-3 pb-3">
+        {days.map((day) => (
+          <li key={day.date}>{showDay(day)}</li>
+        ))}
+      </ol>
+    </details>
   );
 }
 
@@ -166,6 +183,13 @@ export default function PlanView({
     getOpportunities(day)
       .map((opportunity) => opportunity.name)
       .join(", ");
+
+  // Today always gets its own card, so it is never hidden in a closed group.
+  const getGroupLabel = (day) =>
+    day.date === today ? "today" : getLabel(day);
+
+  const pastDays = plan.filter((day) => day.date < today);
+  const daysAhead = plan.filter((day) => day.date >= today);
 
   function showDay(day) {
     return (
@@ -210,26 +234,34 @@ export default function PlanView({
         Mark a missed day before you study again, so your plan stays correct.
       </Message>
 
+      {pastDays.length > 0 && (
+        <DayGroup
+          title={`Past days: ${formatRange(pastDays[0].date, pastDays.at(-1).date)}`}
+          days={pastDays}
+          showDay={showDay}
+        />
+      )}
+      {daysAhead.length === 0 && (
+        <Message>
+          No days left to plan. Add a subject with a later exam date.
+        </Message>
+      )}
+
       <ol className="space-y-3">
-        {groupFreeDays(plan, getLabel).map((group) => (
+        {groupFreeDays(daysAhead, getGroupLabel).map((group) => (
           <li key={group[0].date}>
             {group.length === 1 ? (
               showDay(group[0])
             ) : (
-              // <details> opens and closes by itself, with mouse or keyboard.
-              <details className="rounded-lg border border-zinc-300 dark:border-zinc-700">
-                <summary className="cursor-pointer p-4 text-green-700 dark:text-green-400">
-                  {formatRange(group[0].date, group.at(-1).date)}:{" "}
-                  {getLabel(group[0])
+              <DayGroup
+                title={`${formatRange(group[0].date, group.at(-1).date)}: ${
+                  getLabel(group[0])
                     ? `${getLabel(group[0])}, no study planned`
-                    : "free"}
-                </summary>
-                <ol className="space-y-3 px-3 pb-3">
-                  {group.map((day) => (
-                    <li key={day.date}>{showDay(day)}</li>
-                  ))}
-                </ol>
-              </details>
+                    : "free"
+                }`}
+                days={group}
+                showDay={showDay}
+              />
             )}
           </li>
         ))}

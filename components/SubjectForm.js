@@ -52,7 +52,7 @@ export function Field({ id, label, error, children, ...inputProps }) {
         id={id}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-error` : undefined}
-        className="block h-12 w-full rounded-lg border border-zinc-400 bg-white px-3 text-base text-zinc-900 aria-invalid:border-red-600 dark:scheme-dark dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100 dark:aria-invalid:border-red-400"
+        className="block h-12 w-full rounded-lg border border-zinc-500 bg-white px-3 text-base text-zinc-900 placeholder:text-zinc-500 aria-invalid:border-red-600 dark:border-zinc-500 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-400 dark:aria-invalid:border-red-400"
         {...inputProps}
       >
         {children}

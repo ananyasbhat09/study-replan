@@ -2,9 +2,10 @@
 
 import { use, useEffect, useState } from "react";
 import { browser, flushSync } from "react-dom";
+import { makeExample } from "@/lib/example";
 import { formatDate } from "@/lib/format";
 import { replanAll } from "@/lib/opportunity";
-import { getRevisionNotes, getWarnings } from "@/lib/planner";
+import { getRevisionNotes, getWarnings, markDayMissed } from "@/lib/planner";
 import { clearData, emptyData, loadData, saveData } from "@/lib/storage";
 import HoursForm from "./HoursForm";
 import OpportunitySection from "./OpportunitySection";
@@ -30,6 +31,8 @@ export default function StudyApp() {
   const [today, setToday] = useState(getToday);
   // Changing this key starts the whole screen again, with empty boxes.
   const [screenKey, setScreenKey] = useState(0);
+  // Fills the opportunity form after "Try an example". Otherwise null.
+  const [exampleOpportunity, setExampleOpportunity] = useState(null);
   const { subjects, hoursPerDay, missedDates, opportunities, plan } = data;
 
   // A phone can keep the page open overnight. When the student comes back to
@@ -43,12 +46,12 @@ export default function StudyApp() {
   // Every change goes through here, so the plan is always up to date and
   // always respects missed days and accepted opportunities. It is also the
   // only place that saves, so opening the app never changes the saved data.
-  // Days before `fromDate` stay the same.
-  function update(changes, fromDate = getToday()) {
+  // Days before today stay the same.
+  function update(changes) {
     const newData = { ...data, ...changes };
     // Without valid free hours we keep the old plan, but don't show it.
     if (newData.hoursPerDay !== null) {
-      newData.plan = replanAll(newData, fromDate);
+      newData.plan = replanAll(newData, getToday());
     }
     setData(newData);
     setToday(getToday());
@@ -57,6 +60,20 @@ export default function StudyApp() {
     if (changes.hoursPerDay !== null) {
       setProblem(saveData(newData) ? null : "blocked");
     }
+  }
+
+  function tryExample() {
+    const { subject, hoursPerDay, opportunity } = makeExample(getToday());
+    flushSync(() => {
+      update({
+        subjects: [{ id: String(Date.now()), ...subject }],
+        hoursPerDay,
+      });
+      setExampleOpportunity(opportunity);
+      setScreenKey(screenKey + 1);
+    });
+    // Go to the filled form, so the student can press the button.
+    document.getElementById("can-i-take-this-on")?.focus();
   }
 
   function clearAll() {
@@ -68,6 +85,7 @@ export default function StudyApp() {
     flushSync(() => {
       setProblem(clearData() ? null : "blocked");
       setData(emptyData);
+      setExampleOpportunity(null);
       setScreenKey(screenKey + 1);
     });
     // The button is far down the page, so go back to the top.
@@ -85,10 +103,10 @@ export default function StudyApp() {
   }
 
   function markMissed(date) {
-    // For a past day, plan again from that day. Otherwise start from today.
-    const now = getToday();
-    const fromDate = date < now ? date : now;
-    update({ missedDates: [...missedDates, date] }, fromDate);
+    update({
+      missedDates: [...missedDates, date],
+      plan: markDayMissed(plan, date),
+    });
   }
 
   function undoMissed(date) {
@@ -100,18 +118,40 @@ export default function StudyApp() {
   // Warnings and notes only help while there is still time to study.
   const upcoming = subjects.filter((subject) => subject.examDate > today);
 
+  const isEmpty =
+    subjects.length === 0 &&
+    hoursPerDay === null &&
+    missedDates.length === 0 &&
+    opportunities.length === 0;
+
   return (
     <main
       key={screenKey}
-      className="mx-auto w-full max-w-xl space-y-8 px-4 py-8"
+      className="mx-auto w-full max-w-xl space-y-10 px-4 py-8 sm:py-12"
     >
       <header>
-        <h1 id="app-title" tabIndex={-1} className="text-3xl font-bold">
-          Study Replan
+        <h1 id="app-title" tabIndex={-1} className="text-4xl font-bold">
+          CanITake
         </h1>
-        <p className="mt-2 text-zinc-600 dark:text-zinc-400">
-          Missed a day? Don&apos;t give up. Replan and keep going.
+        <p className="mt-2 text-lg text-zinc-700 dark:text-zinc-300">
+          Say yes to opportunities and still be ready for your exams.
         </p>
+        {isEmpty ? (
+          <button
+            type="button"
+            onClick={tryExample}
+            className="mt-4 h-12 w-full rounded-lg border border-blue-700 px-4 font-medium text-blue-700 hover:bg-blue-50 dark:border-blue-400 dark:text-blue-300 dark:hover:bg-blue-950"
+          >
+            Try an example
+          </button>
+        ) : (
+          <a
+            href="#can-i-take-this-on"
+            className="mt-4 flex h-12 w-full items-center justify-center rounded-lg bg-blue-700 px-4 font-medium text-white hover:bg-blue-800"
+          >
+            Can I take this on?
+          </a>
+        )}
       </header>
 
       {problem && (
@@ -174,6 +214,7 @@ export default function StudyApp() {
 
       <OpportunitySection
         data={data}
+        exampleOpportunity={exampleOpportunity}
         onChange={(newOpportunities) =>
           update({ opportunities: newOpportunities })
         }

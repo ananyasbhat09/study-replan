@@ -15,11 +15,17 @@ function changeAndFocus(change, id) {
   document.getElementById(id)?.focus();
 }
 
-export default function OpportunitySection({ data, onChange }) {
+export default function OpportunitySection({
+  data,
+  exampleOpportunity,
+  onChange,
+}) {
   // The opportunity being checked. It is not accepted yet.
   const [candidate, setCandidate] = useState(null);
   // Changing a component's key makes React start it again, with empty boxes.
   const [formKey, setFormKey] = useState(0);
+  // What the form starts with. The example is only used once.
+  const [startValues, setStartValues] = useState(exampleOpportunity);
 
   const { subjects, hoursPerDay, opportunities } = data;
   const canCheck = subjects.length > 0 && hoursPerDay !== null;
@@ -39,6 +45,7 @@ export default function OpportunitySection({ data, onChange }) {
     changeAndFocus(() => {
       onChange([...others, { ...candidate, extraHours }]);
       setCandidate(null);
+      setStartValues(null);
       setFormKey(formKey + 1);
     }, "accepted-opportunities");
   }
@@ -52,11 +59,22 @@ export default function OpportunitySection({ data, onChange }) {
 
   return (
     <>
-      <section>
-        <h2 className="mb-4 text-xl font-semibold">Check an opportunity</h2>
+      <section className="rounded-xl border-2 border-blue-700 bg-blue-50 p-4 sm:p-6 dark:border-blue-400 dark:bg-blue-950/40">
+        <h2
+          id="can-i-take-this-on"
+          tabIndex={-1}
+          className="scroll-mt-6 text-2xl font-bold"
+        >
+          Can I take this on?
+        </h2>
+        <p className="mt-1 mb-4 text-zinc-700 dark:text-zinc-300">
+          Check a hackathon, internship, contest or daily practice against your
+          exams.
+        </p>
         {canCheck ? (
           <OpportunityForm
             key={formKey}
+            startValues={startValues}
             onCheck={(opportunity) =>
               changeAndFocus(
                 () => setCandidate(opportunity),
@@ -66,9 +84,8 @@ export default function OpportunitySection({ data, onChange }) {
             onEdit={() => setCandidate(null)}
           />
         ) : (
-          <p className="text-zinc-600 dark:text-zinc-400">
-            Add a subject and your free hours first. Then you can check if a
-            hackathon, internship or contest fits.
+          <p className="font-medium">
+            First add a subject and your free hours above.
           </p>
         )}
         {result && (

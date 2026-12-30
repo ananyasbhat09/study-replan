@@ -2,7 +2,7 @@ import { formatDate, formatHours } from "@/lib/format";
 import { getStudyHours, MAX_EXTRA_HOURS } from "@/lib/opportunity";
 
 const buttonStyle =
-  "min-h-12 w-full rounded-lg border border-zinc-400 px-4 py-2 font-medium hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800";
+  "min-h-12 w-full rounded-lg border border-zinc-500 px-4 py-2 font-medium hover:bg-zinc-100 dark:border-zinc-500 dark:hover:bg-zinc-800";
 const mainButtonStyle =
   "min-h-12 w-full rounded-lg bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800";
 
@@ -68,7 +68,7 @@ export default function OpportunityResult({
   const hasNice = accepted.some((item) => item.priority === "nice");
 
   return (
-    <div className="mt-6 space-y-4 rounded-lg border-2 border-blue-700 p-4 dark:border-blue-400">
+    <div className="mt-6 space-y-4 rounded-lg border border-blue-700 bg-background p-4 dark:border-blue-400">
       <div>
         <h3
           id="opportunity-result"

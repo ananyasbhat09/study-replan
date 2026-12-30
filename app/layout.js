@@ -12,8 +12,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: "Study Replan",
-  description: "A study planner that rebuilds your plan when you miss a day.",
+  title: "CanITake",
+  description:
+    "Say yes to opportunities and still be ready for your exams.",
 };
 
 export default function RootLayout({ children }) {

@@ -10,13 +10,14 @@ import { Field, getLatestDate, getToday } from "./SubjectForm";
 
 const PRIORITIES = { must: "Must do", nice: "Nice to have" };
 
+// startValues fills the boxes at the start (used by the example), or is null.
 // onCheck gets the finished opportunity.
 // onEdit runs when anything is changed, because an old answer is then wrong.
-export default function OpportunityForm({ onCheck, onEdit }) {
-  const [name, setName] = useState("");
+export default function OpportunityForm({ startValues, onCheck, onEdit }) {
+  const [name, setName] = useState(startValues?.name ?? "");
   const [type, setType] = useState("hackathon");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
+  const [startDate, setStartDate] = useState(startValues?.startDate ?? "");
+  const [endDate, setEndDate] = useState(startValues?.endDate ?? "");
   const [allDay, setAllDay] = useState(true);
   const [hours, setHours] = useState("");
   const [priority, setPriority] = useState("must");
