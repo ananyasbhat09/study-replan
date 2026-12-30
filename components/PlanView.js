@@ -6,7 +6,6 @@ import {
   OPPORTUNITY_TYPES,
 } from "@/lib/opportunity";
 import { groupFreeDays } from "@/lib/planner";
-import { getToday } from "./SubjectForm";
 
 function Message({ children }) {
   return <p className="text-zinc-600 dark:text-zinc-400">{children}</p>;
@@ -57,6 +56,14 @@ function DayCard({ day, opportunities, today, onMissDay, onUndoDay }) {
   // The button that was pressed goes away, so keyboard users would lose their
   // place. We update the screen at once, then move the focus to this day.
   function changeDay(change) {
+    // A missed day in the past can't be undone, so ask first.
+    if (isPast) {
+      const sure = window.confirm(
+        `Are you sure you missed ${formatDay(date)}? You can't undo this.`,
+      );
+      if (!sure) return;
+    }
+
     flushSync(() => change(date));
     const card = document.getElementById(cardId);
     // The day may now be inside a closed group of free days, so open it.
@@ -77,7 +84,14 @@ function DayCard({ day, opportunities, today, onMissDay, onUndoDay }) {
           : "border-zinc-300 dark:border-zinc-700"
       }`}
     >
-      <h3 className="font-medium">{formatDay(date)}</h3>
+      <h3 className="font-medium">
+        {formatDay(date)}{" "}
+        {date === today && (
+          <span className="ml-1 rounded bg-green-100 px-2 py-0.5 text-sm text-green-900 dark:bg-green-900 dark:text-green-100">
+            Today
+          </span>
+        )}
+      </h3>
 
       {missed && (
         <p className="mt-1 font-medium text-amber-800 dark:text-amber-300">
@@ -129,6 +143,7 @@ function DayCard({ day, opportunities, today, onMissDay, onUndoDay }) {
 // This component only shows the plan. It does no planning itself.
 export default function PlanView({
   plan,
+  today,
   subjects,
   opportunities,
   warnings,
@@ -144,7 +159,6 @@ export default function PlanView({
     return <Message>Enter your free hours per day to see your plan.</Message>;
   }
 
-  const today = getToday();
   const byDate = getOpportunitiesByDate(opportunities, subjects);
   const getOpportunities = (day) => byDate[day.date] ?? [];
   // Free days are grouped only if they have the same opportunities.

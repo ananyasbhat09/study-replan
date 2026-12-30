@@ -1,29 +1,48 @@
 "use client";
 
-import { useState } from "react";
+import { use, useEffect, useState } from "react";
+import { browser, flushSync } from "react-dom";
 import { formatDate } from "@/lib/format";
 import { replanAll } from "@/lib/opportunity";
 import { getRevisionNotes, getWarnings } from "@/lib/planner";
+import { clearData, emptyData, loadData, saveData } from "@/lib/storage";
 import HoursForm from "./HoursForm";
 import OpportunitySection from "./OpportunitySection";
 import PlanView from "./PlanView";
 import SubjectForm, { getToday } from "./SubjectForm";
 
-// Everything the app remembers, in one place.
-const emptyData = {
-  subjects: [],
-  hoursPerDay: null, // null means "no valid number yet"
-  missedDates: [],
-  opportunities: [], // the ones the student has accepted
-  plan: [],
+const PROBLEM_MESSAGES = {
+  blocked:
+    "Your browser is not letting us save. You can still use the app, but your plan will be lost when you close it.",
+  broken:
+    "We could not read your saved plan, so we are starting with an empty one.",
 };
 
 export default function StudyApp() {
-  const [data, setData] = useState(emptyData);
+  // The server can't see localStorage. This line makes the server show the
+  // "Loading" message from page.js, and run the rest only in the browser.
+  use(browser("The saved plan is in localStorage."));
+
+  // Reads the saved data once, when the app opens.
+  const [loaded] = useState(loadData);
+  const [data, setData] = useState(loaded.data);
+  const [problem, setProblem] = useState(loaded.problem);
+  const [today, setToday] = useState(getToday);
+  // Changing this key starts the whole screen again, with empty boxes.
+  const [screenKey, setScreenKey] = useState(0);
   const { subjects, hoursPerDay, missedDates, opportunities, plan } = data;
 
+  // A phone can keep the page open overnight. When the student comes back to
+  // it, check which day it is.
+  useEffect(() => {
+    const checkDay = () => setToday(getToday());
+    document.addEventListener("visibilitychange", checkDay);
+    return () => document.removeEventListener("visibilitychange", checkDay);
+  }, []);
+
   // Every change goes through here, so the plan is always up to date and
-  // always respects missed days and accepted opportunities.
+  // always respects missed days and accepted opportunities. It is also the
+  // only place that saves, so opening the app never changes the saved data.
   // Days before `fromDate` stay the same.
   function update(changes, fromDate = getToday()) {
     const newData = { ...data, ...changes };
@@ -32,6 +51,27 @@ export default function StudyApp() {
       newData.plan = replanAll(newData, fromDate);
     }
     setData(newData);
+    setToday(getToday());
+
+    // While the free hours box is empty or wrong, keep the last good save.
+    if (changes.hoursPerDay !== null) {
+      setProblem(saveData(newData) ? null : "blocked");
+    }
+  }
+
+  function clearAll() {
+    const sure = window.confirm(
+      "Are you sure? This deletes all your subjects, opportunities and your plan. You can't undo it.",
+    );
+    if (!sure) return;
+
+    flushSync(() => {
+      setProblem(clearData() ? null : "blocked");
+      setData(emptyData);
+      setScreenKey(screenKey + 1);
+    });
+    // The button is far down the page, so go back to the top.
+    document.getElementById("app-title")?.focus();
   }
 
   function addSubject(subject) {
@@ -46,8 +86,8 @@ export default function StudyApp() {
 
   function markMissed(date) {
     // For a past day, plan again from that day. Otherwise start from today.
-    const today = getToday();
-    const fromDate = date < today ? date : today;
+    const now = getToday();
+    const fromDate = date < now ? date : now;
     update({ missedDates: [...missedDates, date] }, fromDate);
   }
 
@@ -57,14 +97,31 @@ export default function StudyApp() {
     });
   }
 
+  // Warnings and notes only help while there is still time to study.
+  const upcoming = subjects.filter((subject) => subject.examDate > today);
+
   return (
-    <main className="mx-auto w-full max-w-xl space-y-8 px-4 py-8">
+    <main
+      key={screenKey}
+      className="mx-auto w-full max-w-xl space-y-8 px-4 py-8"
+    >
       <header>
-        <h1 className="text-3xl font-bold">Study Replan</h1>
+        <h1 id="app-title" tabIndex={-1} className="text-3xl font-bold">
+          Study Replan
+        </h1>
         <p className="mt-2 text-zinc-600 dark:text-zinc-400">
           Missed a day? Don&apos;t give up. Replan and keep going.
         </p>
       </header>
+
+      {problem && (
+        <p
+          role="status"
+          className="rounded-lg border border-amber-600 bg-amber-50 p-4 text-amber-900 dark:border-amber-500 dark:bg-amber-950 dark:text-amber-200"
+        >
+          {PROBLEM_MESSAGES[problem]}
+        </p>
+      )}
 
       <section>
         <h2 className="mb-4 text-xl font-semibold">Add a subject</h2>
@@ -109,7 +166,10 @@ export default function StudyApp() {
 
       <section>
         <h2 className="mb-4 text-xl font-semibold">Your free time</h2>
-        <HoursForm onChangeHours={(hours) => update({ hoursPerDay: hours })} />
+        <HoursForm
+          startHours={hoursPerDay}
+          onChangeHours={(hours) => update({ hoursPerDay: hours })}
+        />
       </section>
 
       <OpportunitySection
@@ -123,14 +183,29 @@ export default function StudyApp() {
         <h2 className="mb-4 text-xl font-semibold">Your plan</h2>
         <PlanView
           plan={plan}
+          today={today}
           subjects={subjects}
           opportunities={opportunities}
-          warnings={getWarnings(plan, subjects)}
-          revisionNotes={getRevisionNotes(plan, subjects)}
+          warnings={getWarnings(plan, upcoming)}
+          revisionNotes={getRevisionNotes(plan, upcoming)}
           hasHours={hoursPerDay !== null}
           onMissDay={markMissed}
           onUndoDay={undoMissed}
         />
+      </section>
+
+      <section>
+        <h2 className="mb-4 text-xl font-semibold">Your data</h2>
+        <p className="mb-4 text-zinc-600 dark:text-zinc-400">
+          Your plan is saved only in this browser, on this device.
+        </p>
+        <button
+          type="button"
+          onClick={clearAll}
+          className="h-12 w-full rounded-lg border border-red-700 px-4 font-medium text-red-700 hover:bg-red-50 dark:border-red-400 dark:text-red-400 dark:hover:bg-red-950"
+        >
+          Clear all data
+        </button>
       </section>
     </main>
   );

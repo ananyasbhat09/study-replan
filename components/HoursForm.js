@@ -8,9 +8,10 @@ function isValid(hours) {
   return hours > 0 && hours <= 24;
 }
 
-export default function HoursForm({ onChangeHours }) {
+// `startHours` is the saved number, or null if there is none yet.
+export default function HoursForm({ startHours, onChangeHours }) {
   // `text` is exactly what is typed in the box.
-  const [text, setText] = useState("");
+  const [text, setText] = useState(String(startHours ?? ""));
   const [error, setError] = useState("");
 
   function handleChange(event) {
