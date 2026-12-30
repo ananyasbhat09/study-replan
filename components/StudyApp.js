@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import SubjectForm from "./SubjectForm";
+import { buildPlan, getRevisionNotes } from "@/lib/planner";
+import HoursForm from "./HoursForm";
+import PlanView from "./PlanView";
+import SubjectForm, { getToday } from "./SubjectForm";
 
 // Turns "2027-01-07" into "7 January 2027".
 // Using UTC on both sides means time zones can't shift the day.
@@ -16,6 +19,14 @@ function formatDate(date) {
 
 export default function StudyApp() {
   const [subjects, setSubjects] = useState([]);
+  const [hoursPerDay, setHoursPerDay] = useState(null);
+
+  // This runs again whenever subjects or hoursPerDay change,
+  // so the plan is always up to date.
+  let plan = [];
+  if (subjects.length > 0 && hoursPerDay !== null) {
+    plan = buildPlan(subjects, hoursPerDay, getToday());
+  }
 
   function addSubject(subject) {
     // The time in milliseconds gives each subject its own id.
@@ -75,6 +86,21 @@ export default function StudyApp() {
             ))}
           </ul>
         )}
+      </section>
+
+      <section>
+        <h2 className="mb-4 text-xl font-semibold">Your free time</h2>
+        <HoursForm onChangeHours={setHoursPerDay} />
+      </section>
+
+      <section>
+        <h2 className="mb-4 text-xl font-semibold">Your plan</h2>
+        <PlanView
+          plan={plan}
+          revisionNotes={getRevisionNotes(plan, subjects)}
+          hasSubjects={subjects.length > 0}
+          hasHours={hoursPerDay !== null}
+        />
       </section>
     </main>
   );

@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 // Returns today's date as "YYYY-MM-DD", using the student's own clock.
-function getToday() {
+export function getToday() {
   const now = new Date();
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, "0");
@@ -31,7 +31,7 @@ function findErrors(name, examDate, hours) {
 
 // One label, one input and its error message.
 // `...inputProps` passes everything else (type, value...) to the input.
-function Field({ id, label, error, ...inputProps }) {
+export function Field({ id, label, error, ...inputProps }) {
   return (
     <div>
       <label htmlFor={id} className="mb-1 block font-medium">
