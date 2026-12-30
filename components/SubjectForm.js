@@ -11,6 +11,13 @@ export function getToday() {
   return `${year}-${month}-${day}`;
 }
 
+// Returns the same day next year. This is the latest exam date we accept.
+function getLatestExamDate() {
+  const today = getToday();
+  const nextYear = Number(today.slice(0, 4)) + 1;
+  return `${nextYear}${today.slice(4)}`;
+}
+
 // Checks the form. Returns one message for each field that has a problem.
 function findErrors(name, examDate, hours) {
   const errors = {};
@@ -21,6 +28,8 @@ function findErrors(name, examDate, hours) {
     errors.examDate = "Choose an exam date.";
   } else if (examDate <= getToday()) {
     errors.examDate = "The exam date must be after today.";
+  } else if (examDate > getLatestExamDate()) {
+    errors.examDate = "The exam date can't be more than 1 year away.";
   }
   // Number("") is 0, so an empty box is caught here too.
   if (!(Number(hours) > 0)) {

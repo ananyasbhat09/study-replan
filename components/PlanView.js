@@ -1,33 +1,138 @@
-// Turns "2027-01-04" into "Monday, 4 January 2027".
+import { flushSync } from "react-dom";
+import { groupFreeDays } from "@/lib/planner";
+import { getToday } from "./SubjectForm";
+
+// Turns "2027-01-04" into text. `options` says which parts to show.
 // Using UTC on both sides means time zones can't shift the day.
-function formatDay(date) {
+function formatDate(date, options) {
   return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", {
+    ...options,
+    timeZone: "UTC",
+  });
+}
+
+// For example, "Monday, 4 January 2027".
+function formatDay(date) {
+  return formatDate(date, {
     weekday: "long",
     day: "numeric",
     month: "long",
     year: "numeric",
-    timeZone: "UTC",
   });
+}
+
+// For example, "1 to 11 January" or "30 January to 2 February".
+function formatRange(first, last) {
+  const dayAndMonth = { day: "numeric", month: "long" };
+  const sameMonth = first.slice(0, 7) === last.slice(0, 7);
+  const start = formatDate(first, sameMonth ? { day: "numeric" } : dayAndMonth);
+  return `${start} to ${formatDate(last, dayAndMonth)}`;
 }
 
 function formatHours(hours) {
   return hours === 1 ? "1 hour" : `${hours} hours`;
 }
 
-function formatRevisionNote({ name, revisionHours, targetHours }) {
-  return `${name} has ${revisionHours} of ${targetHours} revision hours.`;
-}
-
 function Message({ children }) {
   return <p className="text-zinc-600 dark:text-zinc-400">{children}</p>;
+}
+
+// One line for a subject, for example "Maths [Revision]   2 hours".
+function Session({ session }) {
+  return (
+    <li className="flex justify-between gap-4">
+      <span className="min-w-0 wrap-break-word">
+        {session.name}{" "}
+        {session.revision && (
+          <span className="ml-1 rounded bg-blue-100 px-2 py-0.5 text-sm text-blue-900 dark:bg-blue-900 dark:text-blue-100">
+            Revision
+          </span>
+        )}
+      </span>
+      <span className="shrink-0">{formatHours(session.hours)}</span>
+    </li>
+  );
+}
+
+// One day, with its sessions and its button.
+function DayCard({ day, today, onMissDay, onUndoDay }) {
+  const { date, missed, sessions } = day;
+  const isFuture = date > today;
+  const isPast = date < today;
+  const cardId = `day-${date}`;
+
+  // The button that was pressed goes away, so keyboard users would lose their
+  // place. We update the screen at once, then move the focus to this day.
+  function changeDay(change) {
+    flushSync(() => change(date));
+    const card = document.getElementById(cardId);
+    // The day may now be inside a closed group of free days, so open it.
+    card?.closest("details")?.setAttribute("open", "");
+    card?.focus();
+  }
+
+  const missLabel = isFuture ? "I can't study this day" : "I missed this day";
+  const buttonLabel = missed ? "Undo" : missLabel;
+
+  return (
+    <div
+      id={cardId}
+      tabIndex={-1}
+      className={`rounded-lg border p-4 ${
+        missed
+          ? "border-dashed border-amber-600 bg-amber-50 dark:border-amber-500 dark:bg-amber-950"
+          : "border-zinc-300 dark:border-zinc-700"
+      }`}
+    >
+      <h3 className="font-medium">{formatDay(date)}</h3>
+
+      {missed && (
+        <p className="mt-1 font-medium text-amber-800 dark:text-amber-300">
+          {isFuture ? "Can't study this day" : "Missed"}
+        </p>
+      )}
+      {!missed && sessions.length === 0 && (
+        <p className="mt-1 text-green-700 dark:text-green-400">
+          Free day: nothing to study
+        </p>
+      )}
+      {sessions.length > 0 && (
+        <ul className="mt-1 space-y-1">
+          {sessions.map((session) => (
+            // One subject can have study and revision on the same day,
+            // so the key needs both parts to be unique.
+            <Session
+              key={`${session.subjectId}-${session.revision}`}
+              session={session}
+            />
+          ))}
+        </ul>
+      )}
+
+      {/* A missed day in the past can't be undone. */}
+      {!(missed && isPast) && (
+        <button
+          type="button"
+          onClick={() => changeDay(missed ? onUndoDay : onMissDay)}
+          aria-label={`${buttonLabel}: ${formatDay(date)}`}
+          className="mt-3 h-11 rounded-lg border border-zinc-400 px-3 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-600 dark:hover:bg-zinc-800"
+        >
+          {buttonLabel}
+        </button>
+      )}
+    </div>
+  );
 }
 
 // This component only shows the plan. It does no planning itself.
 export default function PlanView({
   plan,
+  warnings,
   revisionNotes,
   hasSubjects,
   hasHours,
+  onMissDay,
+  onUndoDay,
 }) {
   if (!hasSubjects) {
     return <Message>Add a subject to see your study plan here.</Message>;
@@ -36,55 +141,71 @@ export default function PlanView({
     return <Message>Enter your free hours per day to see your plan.</Message>;
   }
 
+  const today = getToday();
+
+  function showDay(day) {
+    return (
+      <DayCard
+        day={day}
+        today={today}
+        onMissDay={onMissDay}
+        onUndoDay={onUndoDay}
+      />
+    );
+  }
+
   return (
-    <>
+    <div className="space-y-4">
+      {/* role="status" makes screen readers read out new warnings. */}
+      <div role="status">
+        {warnings.length > 0 && (
+          <ul className="space-y-1 rounded-lg border border-red-700 bg-red-50 p-4 font-medium text-red-800 dark:border-red-400 dark:bg-red-950 dark:text-red-200">
+            {warnings.map((warning) => (
+              <li key={warning.subjectId} className="wrap-break-word">
+                {warning.name} is short by {formatHours(warning.hoursShort)}{" "}
+                before the exam.
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
       {revisionNotes.length > 0 && (
-        <ul className="mb-4 space-y-1 rounded-lg bg-blue-50 p-4 text-sm text-blue-900 dark:bg-blue-950 dark:text-blue-200">
+        <ul className="space-y-1 rounded-lg bg-blue-50 p-4 text-sm text-blue-900 dark:bg-blue-950 dark:text-blue-200">
           {revisionNotes.map((note) => (
             <li key={note.subjectId} className="wrap-break-word">
-              {formatRevisionNote(note)}
+              {note.name} has {note.revisionHours} of {note.targetHours}{" "}
+              revision hours.
             </li>
           ))}
         </ul>
       )}
+
+      <Message>
+        Mark a missed day before you study again, so your plan stays correct.
+      </Message>
+
       <ol className="space-y-3">
-        {plan.map((day) => (
-          <li
-            key={day.date}
-            className="rounded-lg border border-zinc-300 p-4 dark:border-zinc-700"
-          >
-            <h3 className="font-medium">{formatDay(day.date)}</h3>
-            {day.sessions.length === 0 ? (
-              <p className="mt-1 text-green-700 dark:text-green-400">
-                Free day: nothing to study
-              </p>
+        {groupFreeDays(plan).map((group) => (
+          <li key={group[0].date}>
+            {group.length === 1 ? (
+              showDay(group[0])
             ) : (
-              <ul className="mt-1 space-y-1">
-                {day.sessions.map((session) => (
-                  // One subject can have study and revision on the same day,
-                  // so the key needs both parts to be unique.
-                  <li
-                    key={`${session.subjectId}-${session.revision}`}
-                    className="flex justify-between gap-4"
-                  >
-                    <span className="min-w-0 wrap-break-word">
-                      {session.name}{" "}
-                      {session.revision && (
-                        <span className="ml-1 rounded bg-blue-100 px-2 py-0.5 text-sm text-blue-900 dark:bg-blue-900 dark:text-blue-100">
-                          Revision
-                        </span>
-                      )}
-                    </span>
-                    <span className="shrink-0">
-                      {formatHours(session.hours)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              // <details> opens and closes by itself, with mouse or keyboard.
+              <details className="rounded-lg border border-zinc-300 dark:border-zinc-700">
+                <summary className="cursor-pointer p-4 text-green-700 dark:text-green-400">
+                  {formatRange(group[0].date, group.at(-1).date)}: free
+                </summary>
+                <ol className="space-y-3 px-3 pb-3">
+                  {group.map((day) => (
+                    <li key={day.date}>{showDay(day)}</li>
+                  ))}
+                </ol>
+              </details>
             )}
           </li>
         ))}
       </ol>
-    </>
+    </div>
   );
 }
