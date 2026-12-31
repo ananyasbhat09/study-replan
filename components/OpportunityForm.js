@@ -1,7 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { findOpportunityErrors, OPPORTUNITY_TYPES } from "@/lib/opportunity";
+import { formatHours } from "@/lib/format";
+import {
+  findOpportunityErrors,
+  OPPORTUNITY_TYPES,
+  SHORT_PRACTICE_DAYS,
+  SHORT_PRACTICE_HOURS,
+} from "@/lib/opportunity";
 import { Field, getLatestDate, getToday } from "./SubjectForm";
 import TimeFields, { emptyTimes, readTimes } from "./TimeFields";
 
@@ -76,6 +82,13 @@ export default function OpportunityForm({ startValues, onCheck, onEdit }) {
           </option>
         ))}
       </Field>
+      {type === "practice" && (
+        <p className="text-sm text-soft">
+          Near an exam, practice gets shorter by itself, so you keep your streak.
+          It takes at most {formatHours(SHORT_PRACTICE_HOURS)} on the exam day
+          and the {SHORT_PRACTICE_DAYS} days before it.
+        </p>
+      )}
       <TimeFields
         idStart="opportunity"
         times={times}

@@ -60,7 +60,7 @@ export default function CalendarDay({
 
   const { subjects } = data;
   const allActivities = [...data.opportunities, ...data.events];
-  const activities = getOpportunitiesByDate(allActivities, subjects)[date] ?? [];
+  const activities = getOpportunitiesByDate(allActivities)[date] ?? [];
 
   // Worked out from the saved data each time, so a warning stays until the
   // clash is gone. Right after adding an event, show all of its clashes, also

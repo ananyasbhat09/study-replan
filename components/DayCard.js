@@ -5,25 +5,28 @@ import { flushSync } from "react-dom";
 import { getColour } from "@/lib/colours";
 import { formatDay, formatHours, formatRange } from "@/lib/format";
 import { getPlant } from "@/lib/garden";
-import { ALL_DAY_HOURS, OPPORTUNITY_TYPES } from "@/lib/opportunity";
+import { getDayNotes } from "@/lib/notes";
+import { ALL_DAY_HOURS, getHoursOn, OPPORTUNITY_TYPES } from "@/lib/opportunity";
 import DayHoursForm from "./DayHoursForm";
 import { Plant, Star } from "./Garden";
 
-// One line for a subject, for example "Maths [Revision]   2 hours".
-function Session({ session, colour }) {
+// One line for a subject, for example "Maths [Revision]   2 hours". A note can
+// explain why it is on this day.
+function Session({ session, colour, note }) {
   return (
-    <li
-      className={`subject-${colour} subject-card flex justify-between gap-4 rounded-lg px-3 py-1.5`}
-    >
-      <span className="min-w-0 wrap-break-word">
-        {session.name}{" "}
-        {session.revision && (
-          <span className="ml-1 rounded bg-surface px-2 py-0.5 text-sm text-accent-ink">
-            Revision
-          </span>
-        )}
-      </span>
-      <span className="shrink-0">{formatHours(session.hours)}</span>
+    <li className={`subject-${colour} subject-card rounded-lg px-3 py-1.5`}>
+      <div className="flex justify-between gap-4">
+        <span className="min-w-0 wrap-break-word">
+          {session.name}{" "}
+          {session.revision && (
+            <span className="ml-1 rounded bg-surface px-2 py-0.5 text-sm text-accent-ink">
+              Revision
+            </span>
+          )}
+        </span>
+        <span className="shrink-0">{formatHours(session.hours)}</span>
+      </div>
+      {note && <p className="text-sm wrap-break-word text-soft">{note}</p>}
     </li>
   );
 }
@@ -43,8 +46,8 @@ function ManageLink({ href, name }) {
 
 // One line for an opportunity or a personal event, for example
 // "Hack Fest [Hackathon]   all day". In the calendar, an event has a Remove
-// button and an opportunity has a Manage link.
-function ActivityLine({ activity, onRemove, canManage }) {
+// button and an opportunity has a Manage link. `hours` is its time on this day.
+function ActivityLine({ activity, hours, onRemove, canManage }) {
   const { name, type, startDate, endDate, hoursPerDay } = activity;
   const isEvent = type === "personal";
   return (
@@ -60,6 +63,12 @@ function ActivityLine({ activity, onRemove, canManage }) {
         >
           {isEvent ? "Personal event" : OPPORTUNITY_TYPES[type]}
         </span>
+        {/* Only daily practice can be shorter (see getHoursOn). */}
+        {hours < hoursPerDay && (
+          <span className="mt-1 block text-sm text-soft">
+            Shorter for your exam
+          </span>
+        )}
         {/* Removing takes away the whole event, so show all its days. */}
         {isEvent && onRemove && startDate !== endDate && (
           <span className="mt-1 block text-sm">
@@ -78,7 +87,7 @@ function ActivityLine({ activity, onRemove, canManage }) {
         )}
       </span>
       <span className="shrink-0">
-        {hoursPerDay === ALL_DAY_HOURS ? "all day" : formatHours(hoursPerDay)}{" "}
+        {hours === ALL_DAY_HOURS ? "all day" : formatHours(hours)}{" "}
         {!isEvent && canManage && (
           <span className="ml-3">
             <ManageLink href={`#check/opportunity-${activity.id}`} name={name} />
@@ -150,6 +159,7 @@ export default function DayCard({
   // A missed or completed day must be undone before anything else can change.
   const isOpen = day !== undefined && !missed && !isCompleted;
   const ownHours = data.hoursByDate[date]; // undefined on a usual day
+  const { cantWait, moreRevision } = getDayNotes(date, data, today);
 
   const status = missed ? "missed" : isCompleted ? "completed" : "normal";
   const cardId = `${idStart}-${date}`;
@@ -260,6 +270,7 @@ export default function DayCard({
             <ActivityLine
               key={activity.id}
               activity={activity}
+              hours={getHoursOn(date, activity, data.subjects)}
               onRemove={onRemoveEvent && (() => onRemoveEvent(activity))}
               canManage={canManage}
             />
@@ -275,10 +286,17 @@ export default function DayCard({
               key={`${session.subjectId}-${session.revision}`}
               session={session}
               colour={getColour(data.subjects, session.subjectId)}
+              note={cantWait[session.subjectId]}
             />
           ))}
         </ul>
       )}
+      {!hideStudy &&
+        moreRevision.map((note) => (
+          <p key={note} className="mt-1 text-sm wrap-break-word text-soft">
+            {note}
+          </p>
+        ))}
 
       {hideStudy && (
         <button

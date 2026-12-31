@@ -58,7 +58,7 @@ export default function PlanView({
   }
 
   // Opportunities and personal events both take time on a day.
-  const byDate = getOpportunitiesByDate([...opportunities, ...events], subjects);
+  const byDate = getOpportunitiesByDate([...opportunities, ...events]);
   // Free days are grouped only if they have the same activities.
   const getLabel = (day) =>
     (byDate[day.date] ?? []).map((activity) => activity.name).join(", ");

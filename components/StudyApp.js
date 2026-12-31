@@ -20,7 +20,7 @@ import {
   clearData,
   emptyData,
   hasSavedData,
-  loadData,
+  openData,
   saveData,
 } from "@/lib/storage";
 import { getFirstViewId } from "@/lib/views";
@@ -53,7 +53,7 @@ function loadStart() {
   if (wantsExample && !hasSavedData()) {
     return { problem: null, ...makeExampleData(getToday()) };
   }
-  return { ...loadData(), opportunity: null };
+  return { ...openData(getToday()), opportunity: null };
 }
 
 // One of the four views. All of them stay on the page and only one is visible,
@@ -107,8 +107,8 @@ export default function StudyApp() {
   }, []);
 
   // Every change goes through here, so the plan is always up to date and
-  // always respects missed days and accepted opportunities. It is also the
-  // only place that saves, so opening the app never changes the saved data.
+  // always respects missed days and accepted opportunities. Opening
+  // the app saves nothing, except a plan made with older rules (see openData).
   // Days before today stay the same, and so does today once it is completed.
   function update(changes) {
     const newData = { ...data, ...changes };
@@ -200,7 +200,7 @@ export default function StudyApp() {
   const upcoming = subjects.filter((subject) => subject.examDate > today);
 
   const activitiesToday =
-    getOpportunitiesByDate([...opportunities, ...events], subjects)[today] ?? [];
+    getOpportunitiesByDate([...opportunities, ...events])[today] ?? [];
 
   // An old plan is not shown while there are no valid free hours.
   const warnings = hoursPerDay === null ? [] : getWarnings(plan, upcoming);
