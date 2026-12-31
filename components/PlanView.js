@@ -1,5 +1,6 @@
 import { formatRange } from "@/lib/format";
 import { getOpportunitiesByDate } from "@/lib/opportunity";
+import { getDaysAhead } from "@/lib/planDays";
 import { groupFreeDays } from "@/lib/planner";
 import DayCard from "./DayCard";
 import PlanWarnings from "./PlanWarnings";
@@ -65,7 +66,7 @@ export default function PlanView({
 
   const pastDays = plan.filter((day) => day.date < today);
   // Today is not here, because it has its own place on the Dashboard.
-  const daysAhead = plan.filter((day) => day.date > today);
+  const daysAhead = getDaysAhead(data, today);
 
   function showDay(day) {
     return (
@@ -75,6 +76,7 @@ export default function PlanView({
         activities={byDate[day.date] ?? []}
         today={today}
         actions={actions}
+        examOnly={day.examOnly}
       />
     );
   }

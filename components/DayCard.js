@@ -132,6 +132,7 @@ function goToTodaysWork() {
 // `activities` are the opportunities and personal events on this day.
 // `isBlooming` plays the flower animation, and onBloomed runs at its end.
 // `hideStudy` leaves out the study and its buttons, and links to today's work.
+// `examOnly` shows the exam without any study text or buttons.
 // `canManage` shows a Manage link beside each exam and opportunity.
 export default function DayCard({
   date,
@@ -141,6 +142,7 @@ export default function DayCard({
   actions,
   idStart = "day",
   hideStudy = false,
+  examOnly = false,
   onRemoveEvent,
   canManage = false,
   isBlooming,
@@ -161,6 +163,7 @@ export default function DayCard({
   const ownHours = data.hoursByDate[date]; // undefined on a usual day
   const { cantWait, moreRevision } = getDayNotes(date, data, today);
 
+  const showStudy = !hideStudy && !examOnly;
   const status = missed ? "missed" : isCompleted ? "completed" : "normal";
   const cardId = `${idStart}-${date}`;
   const hoursId = `${cardId}-hours`;
@@ -209,7 +212,7 @@ export default function DayCard({
             </span>
           )}
         </h3>
-        {day && !hideStudy && (
+        {day && showStudy && (
           <Plant
             {...getPlant(day, data)}
             isBlooming={isBlooming}
@@ -236,29 +239,29 @@ export default function DayCard({
           )}
         </p>
       ))}
-      {!hideStudy && missed && (
+      {showStudy && missed && (
         <p className="mt-1 font-medium text-careful">
           {isFuture ? "Can't study this day" : "Missed"}
         </p>
       )}
-      {!hideStudy && isCompleted && (
+      {showStudy && isCompleted && (
         <p className="mt-1 font-medium text-good">
           Completed
         </p>
       )}
-      {!hideStudy && !day && (
+      {showStudy && !day && (
         <p className="mt-1 text-soft">
           This day is not in your study plan.
         </p>
       )}
-      {!hideStudy && day && !missed && sessions.length === 0 && (
+      {showStudy && day && !missed && sessions.length === 0 && (
         <p className="mt-1 text-good">
           {activities.length > 0
             ? "No study planned"
             : "Free day: nothing to study"}
         </p>
       )}
-      {!hideStudy && !isPast && isOpen && ownHours !== undefined && (
+      {showStudy && !isPast && isOpen && ownHours !== undefined && (
         <p className="mt-1 text-sm text-soft">
           {formatHours(ownHours, "free")} on this day, usually{" "}
           {data.hoursPerDay}
@@ -277,7 +280,7 @@ export default function DayCard({
           ))}
         </ul>
       )}
-      {!hideStudy && sessions.length > 0 && (
+      {showStudy && sessions.length > 0 && (
         <ul className="mt-1 space-y-1">
           {sessions.map((session) => (
             // One subject can have study and revision on the same day,
@@ -291,7 +294,7 @@ export default function DayCard({
           ))}
         </ul>
       )}
-      {!hideStudy &&
+      {showStudy &&
         moreRevision.map((note) => (
           <p key={note} className="mt-1 text-sm wrap-break-word text-soft">
             {note}
@@ -307,7 +310,7 @@ export default function DayCard({
           See today’s work
         </button>
       )}
-      {!hideStudy && isEditing && (
+      {showStudy && isEditing && (
         <DayHoursForm
           id={hoursId}
           startHours={ownHours ?? data.hoursPerDay}
@@ -315,7 +318,7 @@ export default function DayCard({
           onCancel={() => changeDay(() => {})}
         />
       )}
-      {!hideStudy && !isEditing && (
+      {showStudy && !isEditing && (
         <div className="mt-3 flex flex-wrap items-center gap-2 empty:hidden">
           {isToday && isOpen && sessions.length > 0 && (
             <DayButton
