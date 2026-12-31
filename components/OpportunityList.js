@@ -25,6 +25,9 @@ export default function OpportunityList({ data, onRemove }) {
       {opportunities.map((item) => (
         <li
           key={item.id}
+          // The Manage links in the calendar point here.
+          id={`opportunity-${item.id}`}
+          tabIndex={-1}
           className="card space-y-3"
         >
           <div className="flex items-center justify-between gap-4">

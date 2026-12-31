@@ -164,6 +164,12 @@ body::before {
   }
 }
 
+/* What a "Manage" link points to, for a moment. useView.js sets it. */
+[data-highlight] {
+  outline: 3px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+
 /* The looks that many parts share. Tailwind classes can still change them. */
 @layer components {
   .view-title {

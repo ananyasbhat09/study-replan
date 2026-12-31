@@ -303,6 +303,12 @@ export default function StudyApp() {
             bloomDate={bloomDate}
             onBloomed={() => setBloomDate(null)}
           />
+
+          <p className="text-center text-sm">
+            <a href="#subjects/your-data" className="link text-soft">
+              Manage or clear my data
+            </a>
+          </p>
         </View>
 
         <View id="check" openView={view}>

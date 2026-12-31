@@ -142,6 +142,7 @@ export default function CalendarDay({
         // Today's work is already higher up on the Dashboard.
         hideStudy={date === today && subjects.length > 0}
         onRemoveEvent={remove}
+        canManage
       />
 
       {isAdding && (

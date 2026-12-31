@@ -1,7 +1,7 @@
 import { getColour } from "@/lib/colours";
-import { formatDaysAway, formatRange } from "@/lib/format";
+import { formatDaysAway } from "@/lib/format";
 import { OPPORTUNITY_TYPES } from "@/lib/opportunity";
-import { getUpcoming } from "@/lib/upcoming";
+import { formatUpcomingDates, getUpcoming } from "@/lib/upcoming";
 
 // The label for each type. All opportunities share one colour.
 const LABELS = { exam: "Exam", personal: "Personal event", ...OPPORTUNITY_TYPES };
@@ -45,7 +45,7 @@ export default function UpcomingList({ data, today, onOpen }) {
                 {LABELS[item.type]}
               </span>{" "}
               <span className="mt-1 block text-sm text-soft">
-                {formatRange(item.startDate, item.endDate)}
+                {formatUpcomingDates(item, today)}
               </span>
             </span>{" "}
             <span className="shrink-0 text-sm font-medium">

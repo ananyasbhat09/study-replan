@@ -1,14 +1,30 @@
 "use client";
 
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
-import { getViewId, VIEWS } from "@/lib/views";
+import { getTargetId, getViewId, VIEWS } from "@/lib/views";
 
 // A little longer than the longest opening in app/globals.css.
 const OPENING_MS = 490;
+// How long the thing that a "Manage" link points to stays highlighted.
+const HIGHLIGHT_MS = 2000;
 
 function subscribe(onChange) {
   window.addEventListener("hashchange", onChange);
   return () => window.removeEventListener("hashchange", onChange);
+}
+
+// Goes to one thing in the open view and highlights it for a moment. Returns a
+// function that ends the highlight.
+function goToTarget(target) {
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: "center" });
+  target.dataset.highlight = "";
+  const stop = () => delete target.dataset.highlight;
+  const timer = setTimeout(stop, HIGHLIGHT_MS);
+  return () => {
+    clearTimeout(timer);
+    stop();
+  };
 }
 
 // Knows which view is open. The address (#plan) decides it, so the Back and
@@ -31,9 +47,14 @@ export default function useView(firstView) {
     document.title = `${label} | CanITake`;
 
     // Not when the page has just loaded. Then the focus stays at the top.
+    let endHighlight;
     if (lastView.current !== null && lastView.current !== view) {
       window.scrollTo(0, 0);
-      document.getElementById(headingId)?.focus();
+      // It may be deleted by now, for example after pressing Forward.
+      const targetId = getTargetId(window.location.hash);
+      const target = targetId && document.getElementById(targetId);
+      if (target) endHighlight = goToTarget(target);
+      else document.getElementById(headingId)?.focus();
     }
     lastView.current = view;
 
@@ -45,6 +66,7 @@ export default function useView(firstView) {
     return () => {
       clearTimeout(timer);
       stop();
+      endHighlight?.();
     };
   }, [view]);
 

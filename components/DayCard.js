@@ -28,13 +28,27 @@ function Session({ session, colour }) {
   );
 }
 
+// Goes to the place where an exam or opportunity can be deleted.
+function ManageLink({ href, name }) {
+  return (
+    <a
+      href={href}
+      aria-label={`Manage ${name}`}
+      className="link -my-1 inline-flex min-h-10 shrink-0 items-center text-sm"
+    >
+      Manage
+    </a>
+  );
+}
+
 // One line for an opportunity or a personal event, for example
-// "Hack Fest [Hackathon]   all day". Events can have a Remove button.
-function ActivityLine({ activity, onRemove }) {
+// "Hack Fest [Hackathon]   all day". In the calendar, an event has a Remove
+// button and an opportunity has a Manage link.
+function ActivityLine({ activity, onRemove, canManage }) {
   const { name, type, startDate, endDate, hoursPerDay } = activity;
   const isEvent = type === "personal";
   return (
-    <li className="flex justify-between gap-4">
+    <li className="flex items-baseline justify-between gap-4">
       <span className="min-w-0 wrap-break-word">
         {name}{" "}
         <span
@@ -64,7 +78,12 @@ function ActivityLine({ activity, onRemove }) {
         )}
       </span>
       <span className="shrink-0">
-        {hoursPerDay === ALL_DAY_HOURS ? "all day" : formatHours(hoursPerDay)}
+        {hoursPerDay === ALL_DAY_HOURS ? "all day" : formatHours(hoursPerDay)}{" "}
+        {!isEvent && canManage && (
+          <span className="ml-3">
+            <ManageLink href={`#check/opportunity-${activity.id}`} name={name} />
+          </span>
+        )}
       </span>
     </li>
   );
@@ -104,6 +123,7 @@ function goToTodaysWork() {
 // `activities` are the opportunities and personal events on this day.
 // `isBlooming` plays the flower animation, and onBloomed runs at its end.
 // `hideStudy` leaves out the study and its buttons, and links to today's work.
+// `canManage` shows a Manage link beside each exam and opportunity.
 export default function DayCard({
   date,
   data,
@@ -113,6 +133,7 @@ export default function DayCard({
   idStart = "day",
   hideStudy = false,
   onRemoveEvent,
+  canManage = false,
   isBlooming,
   onBloomed,
 }) {
@@ -194,7 +215,15 @@ export default function DayCard({
           className={`subject-${subject.colour} subject-card mt-1 flex items-center gap-2 rounded-lg px-3 py-1.5 font-medium`}
         >
           <Star />
-          <span className="min-w-0 wrap-break-word">{subject.name} exam</span>
+          <span className="min-w-0 flex-1 wrap-break-word">
+            {subject.name} exam
+          </span>
+          {canManage && (
+            <ManageLink
+              href={`#subjects/subject-${subject.id}`}
+              name={`${subject.name} exam`}
+            />
+          )}
         </p>
       ))}
       {!hideStudy && missed && (
@@ -232,6 +261,7 @@ export default function DayCard({
               key={activity.id}
               activity={activity}
               onRemove={onRemoveEvent && (() => onRemoveEvent(activity))}
+              canManage={canManage}
             />
           ))}
         </ul>

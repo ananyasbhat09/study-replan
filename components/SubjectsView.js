@@ -76,6 +76,9 @@ export default function SubjectsView({
                 {subjects.map((subject) => (
                   <li
                     key={subject.id}
+                    // The Manage links in the calendar point here.
+                    id={`subject-${subject.id}`}
+                    tabIndex={-1}
                     className={`card subject-${subject.colour} subject-card flex items-center justify-between gap-4`}
                   >
                     <div className="min-w-0">
@@ -104,7 +107,8 @@ export default function SubjectsView({
 
           <section className="fan">
             <h2 className="section-title">Your data</h2>
-            <div className="card">
+            {/* The link at the bottom of the Dashboard points here. */}
+            <div id="your-data" tabIndex={-1} className="card">
               <p className="mb-4 text-soft">
                 Your plan is saved only in this browser, on this device.
               </p>
