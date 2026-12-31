@@ -4,15 +4,15 @@ import { groupFreeDays } from "@/lib/planner";
 import DayCard from "./DayCard";
 
 function Message({ children }) {
-  return <p className="text-zinc-600 dark:text-zinc-400">{children}</p>;
+  return <p className="text-soft">{children}</p>;
 }
 
 // One line that opens to show several days.
 // <details> opens and closes by itself, with mouse or keyboard.
 function DayGroup({ title, days, showDay }) {
   return (
-    <details className="rounded-lg border border-zinc-300 dark:border-zinc-700">
-      <summary className="cursor-pointer rounded-lg p-4 font-medium wrap-break-word">
+    <details className="card p-0">
+      <summary className="cursor-pointer rounded-2xl p-4 font-medium wrap-break-word">
         {title}
       </summary>
       <ol className="space-y-3 px-3 pb-3">
@@ -69,7 +69,7 @@ export default function PlanView({
       {/* role="status" makes screen readers read out new warnings. */}
       <div role="status">
         {warnings.length > 0 && (
-          <ul className="space-y-1 rounded-lg border border-red-700 bg-red-50 p-4 font-medium text-red-800 dark:border-red-400 dark:bg-red-950 dark:text-red-200">
+          <ul className="space-y-1 rounded-xl border border-bad-line bg-bad-soft p-4 font-medium text-bad">
             {warnings.map((warning) => (
               <li key={warning.subjectId} className="wrap-break-word">
                 {warning.name} is short by {formatHours(warning.hoursShort)}{" "}
@@ -81,7 +81,7 @@ export default function PlanView({
       </div>
 
       {revisionNotes.length > 0 && (
-        <ul className="space-y-1 rounded-lg bg-blue-50 p-4 text-sm text-blue-900 dark:bg-blue-950 dark:text-blue-200">
+        <ul className="space-y-1 rounded-xl bg-accent-soft p-4 text-sm">
           {revisionNotes.map((note) => (
             <li key={note.subjectId} className="wrap-break-word">
               {note.name} has {note.revisionHours} of {note.targetHours}{" "}

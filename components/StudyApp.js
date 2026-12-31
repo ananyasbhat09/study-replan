@@ -14,6 +14,7 @@ import { addEvent, removeEvent } from "@/lib/events";
 import { makeExample } from "@/lib/example";
 import { getOpportunitiesByDate, replanAll } from "@/lib/opportunity";
 import { getRevisionNotes, getWarnings } from "@/lib/planner";
+import { getQuote } from "@/lib/quotes";
 import { clearData, emptyData, loadData, saveData } from "@/lib/storage";
 import Calendar from "./Calendar";
 import DayCard from "./DayCard";
@@ -21,7 +22,8 @@ import OpportunitySection from "./OpportunitySection";
 import PlanView from "./PlanView";
 import { getToday } from "./SubjectForm";
 import SubjectSection from "./SubjectSection";
-import useIsWide from "./useIsWide";
+import ThemeSwitch from "./ThemeSwitch";
+import useMediaQuery, { WIDE_SCREEN } from "./useMediaQuery";
 
 const PROBLEM_MESSAGES = {
   blocked:
@@ -44,7 +46,7 @@ export default function StudyApp() {
   const [screenKey, setScreenKey] = useState(0);
   // Fills the opportunity form after "Try an example". Otherwise null.
   const [exampleOpportunity, setExampleOpportunity] = useState(null);
-  const isWide = useIsWide();
+  const isWide = useMediaQuery(WIDE_SCREEN);
   const { subjects, hoursPerDay, opportunities, events, plan } = data;
   const hasSubjects = subjects.length > 0;
 
@@ -151,16 +153,16 @@ export default function StudyApp() {
         <h2
           id="today-work"
           tabIndex={-1}
-          className="mb-4 scroll-mt-6 text-xl font-semibold"
+          className="section-title scroll-mt-6"
         >
           Today’s work
         </h2>
         {hoursPerDay === null ? (
-          <p className="text-zinc-600 dark:text-zinc-400">
+          <p className="text-soft">
             Enter your{" "}
             <a
               href="#free-hours"
-              className="font-medium text-blue-700 underline dark:text-blue-300"
+              className="link"
             >
               free hours per day
             </a>{" "}
@@ -189,7 +191,7 @@ export default function StudyApp() {
     ),
     plan: (
       <section>
-        <h2 className="mb-4 text-xl font-semibold">Your plan</h2>
+        <h2 className="section-title">Your plan</h2>
         <PlanView
           data={data}
           today={today}
@@ -209,21 +211,45 @@ export default function StudyApp() {
       />
     ),
     calendar: <Calendar data={data} today={today} actions={dayActions} />,
+    data: (
+      <section>
+        <h2 className="section-title">Your data</h2>
+        <div className="card">
+          <p className="mb-4 text-soft">
+            Your plan is saved only in this browser, on this device.
+          </p>
+          <button
+            type="button"
+            onClick={clearAll}
+            className="button button-danger w-full"
+          >
+            Clear all data
+          </button>
+        </div>
+      </section>
+    ),
   };
 
-  // Without subjects there is nothing to plan, so the form comes first.
-  const leftColumn = hasSubjects
-    ? ["today", "opportunities", "plan", "subjects"]
-    : ["subjects", "opportunities", "plan"];
+  // The Tab key follows the order of the parts, so it must match the screen.
+  // `main` is the left column and `side` is the right column. On a small screen
+  // there is one column, with `side` below `main`. The plan is long, so there
+  // it moves into `side`, below the calendar.
+  // Without subjects there is nothing to plan, so the subject form comes first.
+  const main = hasSubjects
+    ? ["today", "opportunities"]
+    : ["subjects", "opportunities"];
+  const side = hasSubjects
+    ? ["calendar", "subjects", "data"]
+    : ["calendar", "data"];
+  if (isWide) main.push("plan");
+  else side.splice(1, 0, "plan");
 
-  // The Tab key follows this order, so it must match the screen. On a wide
-  // screen the calendar is the right column, so it comes after the whole left
-  // column. On a small screen it comes before the long plan.
-  const order = isWide
-    ? [...leftColumn, "calendar"]
-    : leftColumn.flatMap((name) =>
-        name === "plan" ? ["calendar", "plan"] : [name],
-      );
+  // The key lets React move a part without emptying its forms.
+  const showPart = (name, className = "") => (
+    <div key={name} className={`min-w-0 space-y-10 ${className}`}>
+      {parts[name]}
+    </div>
+  );
 
   return (
     <main
@@ -231,24 +257,37 @@ export default function StudyApp() {
       className="mx-auto w-full max-w-xl space-y-10 px-4 py-8 sm:py-12 lg:max-w-6xl"
     >
       <header>
-        <h1 id="app-title" tabIndex={-1} className="text-4xl font-bold">
-          CanITake
-        </h1>
-        <p className="mt-2 text-lg text-zinc-700 dark:text-zinc-300">
+        <div className="flex items-center justify-between gap-2">
+          <h1
+            id="app-title"
+            tabIndex={-1}
+            className="text-3xl font-bold tracking-tight sm:text-4xl"
+          >
+            CanITake
+          </h1>
+          <ThemeSwitch />
+        </div>
+        <p className="mt-2 text-lg">
           Say yes to opportunities and still be ready for your exams.
+        </p>
+        <p
+          id="daily-quote"
+          className="mt-3 border-l-4 border-accent pl-3 text-soft"
+        >
+          {getQuote(today)}
         </p>
         {!hasSubjects ? (
           <button
             type="button"
             onClick={tryExample}
-            className="mt-4 h-12 w-full rounded-lg border border-blue-700 lg:w-72 px-4 font-medium text-blue-700 hover:bg-blue-50 dark:border-blue-400 dark:text-blue-300 dark:hover:bg-blue-950"
+            className="button button-main mt-5 w-full lg:w-72"
           >
             Try an example
           </button>
         ) : (
           <a
             href="#can-i-take-this-on"
-            className="mt-4 flex h-12 w-full items-center lg:w-72 justify-center rounded-lg bg-blue-700 px-4 font-medium text-white hover:bg-blue-800"
+            className="button button-main mt-5 w-full lg:w-72"
           >
             Can I take this on?
           </a>
@@ -258,43 +297,23 @@ export default function StudyApp() {
       {problem && (
         <p
           role="status"
-          className="rounded-lg border border-amber-600 bg-amber-50 p-4 text-amber-900 dark:border-amber-500 dark:bg-amber-950 dark:text-amber-200"
+          className="rounded-xl border border-careful-line bg-careful-soft p-4 text-careful"
         >
           {PROBLEM_MESSAGES[problem]}
         </p>
       )}
 
-      {/* The last row takes the leftover space, so a long calendar does not
+      {/* The last row takes the leftover space, so a long right column does not
           make gaps in the left column. */}
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[auto_auto_auto_1fr]">
-        {/* The keys let React move the parts without emptying the forms. */}
-        {order.map((name) => (
-          <div
-            key={name}
-            className={`min-w-0 space-y-10 ${
-              name === "calendar"
-                ? "lg:col-start-2 lg:row-span-4 lg:row-start-1"
-                : "lg:col-start-1"
-            }`}
-          >
-            {parts[name]}
-          </div>
-        ))}
-      </div>
-
-      <section>
-        <h2 className="mb-4 text-xl font-semibold">Your data</h2>
-        <p className="mb-4 text-zinc-600 dark:text-zinc-400">
-          Your plan is saved only in this browser, on this device.
-        </p>
-        <button
-          type="button"
-          onClick={clearAll}
-          className="h-12 w-full rounded-lg border border-red-700 lg:w-72 px-4 font-medium text-red-700 hover:bg-red-50 dark:border-red-400 dark:text-red-400 dark:hover:bg-red-950"
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[auto_auto_1fr]">
+        {main.map((name) => showPart(name, "lg:col-start-1"))}
+        <div
+          key="side"
+          className="min-w-0 space-y-10 lg:col-start-2 lg:row-span-3 lg:row-start-1"
         >
-          Clear all data
-        </button>
-      </section>
+          {side.map((name) => showPart(name))}
+        </div>
+      </div>
     </main>
   );
 }

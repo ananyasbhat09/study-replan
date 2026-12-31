@@ -3,9 +3,9 @@ import { getStudyHours, MAX_EXTRA_HOURS } from "@/lib/opportunity";
 import ClashWarnings from "./ClashWarnings";
 
 const buttonStyle =
-  "min-h-12 w-full rounded-lg border border-zinc-500 px-4 py-2 font-medium hover:bg-zinc-100 dark:border-zinc-500 dark:hover:bg-zinc-800";
+  "button button-plain w-full";
 const mainButtonStyle =
-  "min-h-12 w-full rounded-lg bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800";
+  "button button-main w-full";
 
 // The heading and reason for each status.
 function getMessage(status, suggestions) {
@@ -63,16 +63,16 @@ export default function OpportunityResult({
   const hasNice = accepted.some((item) => item.priority === "nice");
 
   return (
-    <div className="mt-6 space-y-4 rounded-lg border border-blue-700 bg-background p-4 dark:border-blue-400">
+    <div className="appear mt-6 space-y-4 rounded-xl border border-accent bg-accent-soft p-4">
       <div>
         <h3
           id="opportunity-result"
           tabIndex={-1}
-          className="text-lg font-semibold"
+          className="text-xl font-bold"
         >
           {isOverlapping ? "You already have plans on these days" : heading}
         </h3>
-        <p className="text-sm wrap-break-word text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm wrap-break-word text-soft">
           {opportunity.name}
         </p>
       </div>

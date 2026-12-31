@@ -1,40 +1,232 @@
 @import "tailwindcss";
 
+/* Colours
+   Every colour has two values: light-dark(light mode, dark mode).
+   "color-scheme" decides which one is used. It follows the device, unless
+   the student used the switch, which sets data-theme on <html>. */
 :root {
-  /* Lets the browser draw date pickers and tick boxes in dark mode too. */
   color-scheme: light dark;
-  --background: #ffffff;
-  --foreground: #171717;
+
+  /* The page, the cards on it, and the boxes to type in. */
+  --page: light-dark(#f7f6f2, #0f1730);
+  --surface: light-dark(#fffefc, #18223f);
+  --field: light-dark(#ffffff, #111a33);
+
+  /* Text, softer text, card borders, and borders of boxes and buttons. */
+  --ink: light-dark(#1f2540, #dfe4f3);
+  --soft: light-dark(#555c77, #a9b3cc);
+  --line: light-dark(#dddee7, #2d3961);
+  --control: light-dark(#7a819a, #7a86ab);
+
+  /* The accent: buttons, its text on a normal background, a pale version. */
+  --accent: #4d5fe8;
+  --accent-hover: #3f4fd0;
+  --accent-ink: light-dark(#3c4bc9, #b3beff);
+  --accent-soft: light-dark(#ebedff, #222d5a);
+
+  /* Meanings: good, bad and careful. */
+  --good: light-dark(#1b6b3a, #8fd9ae);
+  --good-soft: light-dark(#e6f4ea, #16352e);
+  --good-line: light-dark(#2f8a52, #4fae7c);
+  --bad: light-dark(#a3262a, #ffb3b0);
+  --bad-soft: light-dark(#fdeceb, #45202c);
+  --bad-line: light-dark(#c4494b, #d9737a);
+  --careful: light-dark(#7a4c08, #f2cd8a);
+  --careful-soft: light-dark(#fdf3dd, #3b2f1c);
+  --careful-line: light-dark(#b47a1f, #c99a4a);
+
+  /* The small labels of opportunities and personal events. */
+  --opportunity: light-dark(#6a31b0, #d7bdfc);
+  --opportunity-soft: light-dark(#f1e8fd, #37265c);
+  --event: light-dark(#12635f, #93dcd6);
+  --event-soft: light-dark(#def3f1, #143c42);
+
+  /* The background pattern, the shadows and the keyboard outline. */
+  --glow: light-dark(#e7e9fb, #1a2550);
+  --grid: light-dark(#eeedee, #141d39);
+  --shadow: light-dark(rgb(31 37 64 / 0.08), rgb(3 7 20 / 0.4));
+  --focus: light-dark(#1f2a86, #ffffff);
 }
 
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* Gives each colour its Tailwind classes, such as bg-page and text-soft. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-field: var(--field);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-control: var(--control);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-good-line: var(--good-line);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-bad-line: var(--bad-line);
+  --color-careful: var(--careful);
+  --color-careful-soft: var(--careful-soft);
+  --color-careful-line: var(--careful-line);
+  --color-opportunity: var(--opportunity);
+  --color-opportunity-soft: var(--opportunity-soft);
+  --color-event: var(--event);
+  --color-event-soft: var(--event-soft);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--page);
+  color: var(--ink);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
-/* A clear outline for people who use the keyboard. */
-:focus-visible {
-  outline: 3px solid #2563eb;
-  outline-offset: 2px;
+/* The background: faint squares, like a calendar page, under a soft glow at
+   the top. It stays in place while the page scrolls, behind everything. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 2.5rem 2.5rem,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 2.5rem 2.5rem,
+    radial-gradient(70rem 32rem at 25% -8rem, var(--glow), transparent);
 }
 
-@media (prefers-color-scheme: dark) {
+/* A clear outline for people who use the keyboard. */
+@layer base {
   :focus-visible {
-    outline-color: #93c5fd;
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+/* The looks that many parts share. Tailwind classes can still change them. */
+@layer components {
+  .section-title {
+    margin-bottom: 1rem;
+    font-size: 1.375rem;
+    line-height: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .card {
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background: var(--surface);
+    padding: 1rem;
+    box-shadow:
+      0 1px 2px var(--shadow),
+      0 4px 12px var(--shadow);
+  }
+
+  .link {
+    color: var(--accent-ink);
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .button {
+    display: inline-flex;
+    min-height: 3rem;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid transparent;
+    border-radius: 0.75rem;
+    padding: 0.5rem 1rem;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  /* The most important button of a form. */
+  .button-main {
+    background: var(--accent);
+    color: white;
+
+    &:hover {
+      background: var(--accent-hover);
+    }
+  }
+
+  /* Any other button. */
+  .button-plain {
+    border-color: var(--control);
+    background: var(--surface);
+
+    &:hover {
+      background: var(--accent-soft);
+    }
+  }
+
+  /* Deletes or removes something. */
+  .button-danger {
+    border-color: var(--bad-line);
+    background: var(--surface);
+    color: var(--bad);
+
+    &:hover {
+      background: var(--bad-soft);
+    }
+  }
+
+  .button-small {
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  /* The buttons that every day has. Small with a mouse, taller for a finger. */
+  .button-quiet {
+    min-height: 2rem;
+    border-radius: 0.5rem;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    padding: 0.25rem 0.625rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    @media (pointer: coarse) {
+      min-height: 2.75rem;
+    }
+  }
+}
+
+/* Small movements, only for people who did not ask for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .button,
+  button.card {
+    transition:
+      background-color 150ms,
+      border-color 150ms;
+  }
+
+  .appear {
+    animation: appear 200ms ease-out;
+  }
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
   }
 }

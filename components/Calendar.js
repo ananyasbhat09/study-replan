@@ -17,8 +17,8 @@ const MARKS = {
   exam: { letter: "E", label: "Exam", colour: "bg-red-700" },
   missed: { letter: "✕", label: "Missed", colour: "bg-amber-800" },
   completed: { letter: "✓", label: "Completed", colour: "bg-green-700" },
-  study: { letter: "S", label: "Study", colour: "bg-zinc-700" },
-  revision: { letter: "R", label: "Revision", colour: "bg-blue-700" },
+  study: { letter: "S", label: "Study", colour: "bg-slate-600" },
+  revision: { letter: "R", label: "Revision", colour: "bg-accent" },
   opportunity: { letter: "O", label: "Opportunity", colour: "bg-purple-700" },
   event: { letter: "P", label: "Personal event", colour: "bg-teal-700" },
 };
@@ -35,7 +35,7 @@ function Mark({ name }) {
 }
 
 const navButtonStyle =
-  "h-11 rounded-lg border border-zinc-500 px-3 text-sm font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800";
+  "button button-plain button-small";
 
 // The calendar, the details of the pressed day, and the "Upcoming" list.
 export default function Calendar({ data, today, actions }) {
@@ -93,90 +93,92 @@ export default function Calendar({ data, today, actions }) {
   return (
     <>
       <section>
-        <h2 className="mb-4 text-xl font-semibold">Your calendar</h2>
+        <h2 className="section-title">Your calendar</h2>
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 id="calendar-month" aria-live="polite" className="font-semibold">
-              {formatMonth(current)}
-            </h3>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => moveTo(addMonths(current, -1))}
-                aria-label="Previous month"
-                className={navButtonStyle}
-              >
-                ←
-              </button>
-              <button
-                type="button"
-                onClick={() => openDay(getToday())}
-                className={navButtonStyle}
-              >
-                Today
-              </button>
-              <button
-                type="button"
-                onClick={() => moveTo(addMonths(current, 1))}
-                aria-label="Next month"
-                className={navButtonStyle}
-              >
-                →
-              </button>
+          <div className="card space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 id="calendar-month" aria-live="polite" className="text-lg font-semibold">
+                {formatMonth(current)}
+              </h3>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => moveTo(addMonths(current, -1))}
+                  aria-label="Previous month"
+                  className={navButtonStyle}
+                >
+                  ←
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openDay(getToday())}
+                  className={navButtonStyle}
+                >
+                  Today
+                </button>
+                <button
+                  type="button"
+                  onClick={() => moveTo(addMonths(current, 1))}
+                  aria-label="Next month"
+                  className={navButtonStyle}
+                >
+                  →
+                </button>
+              </div>
             </div>
-          </div>
 
-          <table
-            role="grid"
-            aria-labelledby="calendar-month"
-            onKeyDown={handleKeyDown}
-            className="w-full table-fixed border-separate border-spacing-0.5"
-          >
-            <thead>
-              <tr>
-                {WEEKDAYS.map((weekday) => (
-                  <th key={weekday} scope="col" className="pb-1 text-xs font-medium">
-                    {weekday}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {getMonthWeeks(current).map((week, index) => (
-                <tr key={index}>
-                  {week.map((date, place) =>
-                    date === null ? (
-                      <td key={place} />
-                    ) : (
-                      <td
-                        key={place}
-                        aria-selected={date === selected}
-                        className="p-0 align-top"
-                      >
-                        <CalendarCell
-                          date={date}
-                          marks={marks[date] ?? []}
-                          isToday={date === today}
-                          isSelected={date === selected}
-                          isCurrent={date === current}
-                          onOpen={() => openDay(date)}
-                        />
-                      </td>
-                    ),
-                  )}
+            <table
+              role="grid"
+              aria-labelledby="calendar-month"
+              onKeyDown={handleKeyDown}
+              className="w-full table-fixed border-separate border-spacing-0.5"
+            >
+              <thead>
+                <tr>
+                  {WEEKDAYS.map((weekday) => (
+                    <th key={weekday} scope="col" className="pb-1 text-xs font-medium">
+                      {weekday}
+                    </th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {getMonthWeeks(current).map((week, index) => (
+                  <tr key={index}>
+                    {week.map((date, place) =>
+                      date === null ? (
+                        <td key={place} />
+                      ) : (
+                        <td
+                          key={place}
+                          aria-selected={date === selected}
+                          className="p-0 align-top"
+                        >
+                          <CalendarCell
+                            date={date}
+                            marks={marks[date] ?? []}
+                            isToday={date === today}
+                            isSelected={date === selected}
+                            isCurrent={date === current}
+                            onOpen={() => openDay(date)}
+                          />
+                        </td>
+                      ),
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
 
-          <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-            {Object.entries(MARKS).map(([name, { label }]) => (
-              <li key={name} className="flex items-center gap-1.5">
-                <Mark name={name} />
-                {label}
-              </li>
-            ))}
-          </ul>
+            <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+              {Object.entries(MARKS).map(([name, { label }]) => (
+                <li key={name} className="flex items-center gap-1.5">
+                  <Mark name={name} />
+                  {label}
+                </li>
+              ))}
+            </ul>
+          </div>
 
           {selected ? (
             // The key gives each day a fresh form.
@@ -190,7 +192,7 @@ export default function Calendar({ data, today, actions }) {
               onShowDay={showDay}
             />
           ) : (
-            <p className="text-zinc-600 dark:text-zinc-400">
+            <p className="text-soft">
               Press a day to see its details
             </p>
           )}
@@ -198,7 +200,7 @@ export default function Calendar({ data, today, actions }) {
       </section>
 
       <section>
-        <h2 className="mb-4 text-xl font-semibold">Upcoming</h2>
+        <h2 className="section-title">Upcoming</h2>
         <UpcomingList data={data} today={today} onOpen={openDay} />
       </section>
     </>
@@ -226,16 +228,16 @@ function CalendarCell({
       onClick={onOpen}
       aria-label={[formatDay(date), ...words].join(", ")}
       aria-current={isToday ? "date" : undefined}
-      className={`flex min-h-16 w-full flex-col items-center gap-1 rounded-md border p-1 hover:bg-zinc-100 focus-visible:relative focus-visible:z-10 dark:hover:bg-zinc-800 ${
+      className={`flex min-h-16 w-full flex-col items-center gap-1 rounded-lg border p-1 hover:border-accent focus-visible:relative focus-visible:z-10 ${
         isSelected
-          ? "border-blue-700 bg-blue-50 dark:border-blue-400 dark:bg-blue-950"
-          : "border-zinc-300 dark:border-zinc-700"
+          ? "border-accent bg-accent-soft"
+          : "border-line"
       }`}
     >
       <span
         className={`text-sm ${
           isToday
-            ? "rounded bg-foreground px-1.5 font-bold text-background"
+            ? "rounded bg-ink px-1.5 font-bold text-surface"
             : ""
         }`}
       >

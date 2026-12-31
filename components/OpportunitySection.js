@@ -59,54 +59,59 @@ export default function OpportunitySection({
 
   return (
     <>
-      <section className="rounded-xl border-2 border-blue-700 bg-blue-50 p-4 sm:p-6 dark:border-blue-400 dark:bg-blue-950/40">
-        <h2
-          id="can-i-take-this-on"
-          tabIndex={-1}
-          className="scroll-mt-6 text-2xl font-bold"
-        >
-          Can I take this on?
-        </h2>
-        <p className="mt-1 mb-4 text-zinc-700 dark:text-zinc-300">
-          Check a hackathon, internship, contest or daily practice against your
-          exams.
-        </p>
-        {canCheck ? (
-          <OpportunityForm
-            key={formKey}
-            startValues={startValues}
-            onCheck={(opportunity) =>
-              changeAndFocus(
-                () => setCandidate(opportunity),
-                "opportunity-result",
-              )
-            }
-            onEdit={() => setCandidate(null)}
-          />
-        ) : (
-          <p className="font-medium">
-            First add a subject and your free hours per day.
+      {/* The most noticeable part: the only card with a coloured top. */}
+      <section className="card border-2 border-accent p-0 shadow-xl">
+        <div className="rounded-t-[0.85rem] bg-accent px-4 py-5 text-white sm:px-6">
+          <h2
+            id="can-i-take-this-on"
+            tabIndex={-1}
+            className="scroll-mt-6 text-3xl font-bold tracking-tight outline-white"
+          >
+            Can I take this on?
+          </h2>
+          <p className="mt-1">
+            Check a hackathon, internship, contest or daily practice against your
+            exams.
           </p>
-        )}
-        {result && (
-          <OpportunityResult
-            opportunity={candidate}
-            result={result}
-            hoursPerDay={hoursPerDay}
-            accepted={opportunities}
-            onAccept={accept}
-            onCancel={() =>
-              changeAndFocus(() => setCandidate(null), "opportunity-name")
-            }
-          />
-        )}
+        </div>
+        <div className="p-4 sm:p-6">
+          {canCheck ? (
+            <OpportunityForm
+              key={formKey}
+              startValues={startValues}
+              onCheck={(opportunity) =>
+                changeAndFocus(
+                  () => setCandidate(opportunity),
+                  "opportunity-result",
+                )
+              }
+              onEdit={() => setCandidate(null)}
+            />
+          ) : (
+            <p className="font-medium">
+              First add a subject and your free hours per day.
+            </p>
+          )}
+          {result && (
+            <OpportunityResult
+              opportunity={candidate}
+              result={result}
+              hoursPerDay={hoursPerDay}
+              accepted={opportunities}
+              onAccept={accept}
+              onCancel={() =>
+                changeAndFocus(() => setCandidate(null), "opportunity-name")
+              }
+            />
+          )}
+        </div>
       </section>
 
       <section>
         <h2
           id="accepted-opportunities"
           tabIndex={-1}
-          className="mb-4 text-xl font-semibold"
+          className="section-title"
         >
           Your opportunities
         </h2>

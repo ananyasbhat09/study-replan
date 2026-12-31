@@ -36,14 +36,14 @@ export default function DayHoursForm({ id, startHours, onSave, onCancel }) {
       <div className="flex gap-2">
         <button
           type="submit"
-          className="h-11 rounded-lg bg-blue-700 px-4 text-sm font-medium text-white hover:bg-blue-800"
+          className="button button-main button-small"
         >
           Save hours
         </button>
         <button
           type="button"
           onClick={onCancel}
-          className="h-11 rounded-lg border border-zinc-500 px-4 text-sm font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800"
+          className="button button-plain button-small"
         >
           Cancel
         </button>

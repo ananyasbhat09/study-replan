@@ -52,7 +52,7 @@ export function Field({ id, label, error, children, ...inputProps }) {
         id={id}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-error` : undefined}
-        className="block h-12 w-full rounded-lg border border-zinc-500 bg-white px-3 text-base text-zinc-900 placeholder:text-zinc-500 aria-invalid:border-red-600 dark:border-zinc-500 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-400 dark:aria-invalid:border-red-400"
+        className="block h-12 w-full rounded-xl border border-control bg-field px-3 text-base placeholder:text-soft aria-invalid:border-bad-line"
         {...inputProps}
       >
         {children}
@@ -61,7 +61,7 @@ export function Field({ id, label, error, children, ...inputProps }) {
         <p
           id={`${id}-error`}
           role="alert"
-          className="mt-1 text-sm text-red-700 dark:text-red-400"
+          className="mt-1 text-sm text-bad"
         >
           {error}
         </p>
@@ -98,7 +98,7 @@ export default function SubjectForm({ onAddSubject }) {
 
   // noValidate turns off the browser's own pop-ups, so ours are shown instead.
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-4">
+    <form onSubmit={handleSubmit} noValidate className="card space-y-4">
       <Field
         id="subject-name"
         label="Subject name"
@@ -131,7 +131,7 @@ export default function SubjectForm({ onAddSubject }) {
       />
       <button
         type="submit"
-        className="h-12 w-full rounded-lg bg-blue-700 px-4 font-medium text-white hover:bg-blue-800"
+        className="button button-main w-full"
       >
         Add subject
       </button>

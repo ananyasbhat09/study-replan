@@ -13,7 +13,7 @@ function Session({ session }) {
       <span className="min-w-0 wrap-break-word">
         {session.name}{" "}
         {session.revision && (
-          <span className="ml-1 rounded bg-blue-100 px-2 py-0.5 text-sm text-blue-900 dark:bg-blue-900 dark:text-blue-100">
+          <span className="ml-1 rounded bg-accent-soft px-2 py-0.5 text-sm text-accent-ink">
             Revision
           </span>
         )}
@@ -35,8 +35,8 @@ function ActivityLine({ activity, onRemove }) {
         <span
           className={`ml-1 rounded px-2 py-0.5 text-sm ${
             isEvent
-              ? "bg-teal-100 text-teal-900 dark:bg-teal-900 dark:text-teal-100"
-              : "bg-purple-100 text-purple-900 dark:bg-purple-900 dark:text-purple-100"
+              ? "bg-event-soft text-event"
+              : "bg-opportunity-soft text-opportunity"
           }`}
         >
           {isEvent ? "Personal event" : OPPORTUNITY_TYPES[type]}
@@ -52,7 +52,7 @@ function ActivityLine({ activity, onRemove }) {
             type="button"
             onClick={onRemove}
             aria-label={`Remove ${name}, ${formatRange(startDate, endDate)}`}
-            className="mt-2 block min-h-11 rounded-lg border border-red-700 px-3 text-sm font-medium text-red-700 hover:bg-red-50 dark:border-red-400 dark:text-red-400 dark:hover:bg-red-950"
+            className="button button-danger button-small mt-2 flex"
           >
             Remove event
           </button>
@@ -67,15 +67,12 @@ function ActivityLine({ activity, onRemove }) {
 
 // A button on a day. The date is only read out by screen readers.
 function DayButton({ label, date, onClick, main = false }) {
-  const colours = main
-    ? "bg-green-700 text-white hover:bg-green-800"
-    : "border border-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800";
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={`${label}: ${formatDay(date)}`}
-      className={`min-h-11 rounded-lg px-3 py-2 text-sm font-medium ${colours}`}
+      className={`button ${main ? "button-main button-small" : "button-quiet"}`}
     >
       {label}
     </button>
@@ -84,10 +81,10 @@ function DayButton({ label, date, onClick, main = false }) {
 
 const CARD_COLOURS = {
   missed:
-    "border-dashed border-amber-600 bg-amber-50 dark:border-amber-500 dark:bg-amber-950",
+    "border-dashed border-careful-line bg-careful-soft",
   completed:
-    "border-green-700 bg-green-50 dark:border-green-500 dark:bg-green-950",
-  normal: "border-zinc-300 dark:border-zinc-700",
+    "border-good-line bg-good-soft",
+  normal: "",
 };
 
 // One day, with its exams, activities, sessions and buttons.
@@ -155,12 +152,12 @@ export default function DayCard({
     <div
       id={cardId}
       tabIndex={-1}
-      className={`rounded-lg border p-4 ${CARD_COLOURS[status]}`}
+      className={`card ${CARD_COLOURS[status]}`}
     >
-      <h3 className="font-medium">
+      <h3 className="font-semibold">
         {formatDay(date)}{" "}
         {isToday && (
-          <span className="ml-1 rounded bg-green-100 px-2 py-0.5 text-sm text-green-900 dark:bg-green-900 dark:text-green-100">
+          <span className="ml-1 rounded bg-good-soft px-2 py-0.5 text-sm text-good">
             Today
           </span>
         )}
@@ -169,35 +166,35 @@ export default function DayCard({
       {exams.map((subject) => (
         <p
           key={subject.id}
-          className="mt-1 font-medium wrap-break-word text-red-700 dark:text-red-400"
+          className="mt-1 font-medium wrap-break-word text-bad"
         >
           {subject.name} exam
         </p>
       ))}
       {!hideStudy && missed && (
-        <p className="mt-1 font-medium text-amber-800 dark:text-amber-300">
+        <p className="mt-1 font-medium text-careful">
           {isFuture ? "Can't study this day" : "Missed"}
         </p>
       )}
       {!hideStudy && isCompleted && (
-        <p className="mt-1 font-medium text-green-800 dark:text-green-300">
+        <p className="mt-1 font-medium text-good">
           Completed
         </p>
       )}
       {!hideStudy && !day && (
-        <p className="mt-1 text-zinc-600 dark:text-zinc-400">
+        <p className="mt-1 text-soft">
           This day is not in your study plan.
         </p>
       )}
       {!hideStudy && day && !missed && sessions.length === 0 && (
-        <p className="mt-1 text-green-700 dark:text-green-400">
+        <p className="mt-1 text-good">
           {activities.length > 0
             ? "No study planned"
             : "Free day: nothing to study"}
         </p>
       )}
       {!hideStudy && !isPast && isOpen && ownHours !== undefined && (
-        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="mt-1 text-sm text-soft">
           {formatHours(ownHours, "free")} on this day, usually{" "}
           {data.hoursPerDay}
         </p>
@@ -229,7 +226,7 @@ export default function DayCard({
       {hideStudy && (
         <a
           href="#today-work"
-          className="mt-1 inline-flex min-h-11 items-center font-medium text-blue-700 underline dark:text-blue-300"
+          className="mt-1 inline-flex min-h-11 items-center link"
         >
           See today’s work
         </a>
@@ -243,7 +240,7 @@ export default function DayCard({
         />
       )}
       {!hideStudy && !isEditing && (
-        <div className="mt-3 flex flex-wrap gap-2 empty:hidden">
+        <div className="mt-3 flex flex-wrap items-center gap-2 empty:hidden">
           {isToday && isOpen && sessions.length > 0 && (
             <DayButton
               label="I completed this"

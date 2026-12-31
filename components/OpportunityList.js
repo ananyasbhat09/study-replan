@@ -12,7 +12,7 @@ export default function OpportunityList({ data, onRemove }) {
   const { opportunities, events, subjects } = data;
   if (opportunities.length === 0) {
     return (
-      <p className="text-zinc-600 dark:text-zinc-400">
+      <p className="text-soft">
         Nothing accepted yet. Check one above to see if it fits.
       </p>
     );
@@ -25,11 +25,11 @@ export default function OpportunityList({ data, onRemove }) {
       {opportunities.map((item) => (
         <li
           key={item.id}
-          className="space-y-3 rounded-lg border border-zinc-300 p-4 dark:border-zinc-700"
+          className="card space-y-3"
         >
           <div className="flex items-center justify-between gap-4">
-            <div className="min-w-0 text-sm text-zinc-600 dark:text-zinc-400">
-              <p className="text-base font-medium wrap-break-word text-foreground">
+            <div className="min-w-0 text-sm text-soft">
+              <p className="text-base font-medium wrap-break-word text-ink">
                 {item.name}
               </p>
               <p>
@@ -50,7 +50,7 @@ export default function OpportunityList({ data, onRemove }) {
               type="button"
               onClick={() => onRemove(item.id)}
               aria-label={`Remove ${item.name}`}
-              className="h-11 shrink-0 rounded-lg border border-red-700 px-3 text-sm font-medium text-red-700 hover:bg-red-50 dark:border-red-400 dark:text-red-400 dark:hover:bg-red-950"
+              className="button button-danger button-small shrink-0"
             >
               Remove
             </button>

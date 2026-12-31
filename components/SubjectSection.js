@@ -19,7 +19,7 @@ export default function SubjectSection({
         <h2
           id="add-subject"
           tabIndex={-1}
-          className="mb-4 text-xl font-semibold"
+          className="section-title"
         >
           Add a subject
         </h2>
@@ -27,9 +27,9 @@ export default function SubjectSection({
       </section>
 
       <section>
-        <h2 className="mb-4 text-xl font-semibold">Your subjects</h2>
+        <h2 className="section-title">Your subjects</h2>
         {subjects.length === 0 ? (
-          <p className="text-zinc-600 dark:text-zinc-400">
+          <p className="text-soft">
             No subjects yet. Add your first one above.
           </p>
         ) : (
@@ -37,14 +37,14 @@ export default function SubjectSection({
             {subjects.map((subject) => (
               <li
                 key={subject.id}
-                className="flex items-center justify-between gap-4 rounded-lg border border-zinc-300 p-4 dark:border-zinc-700"
+                className="card flex items-center justify-between gap-4"
               >
                 <div className="min-w-0">
                   <p className="font-medium wrap-break-word">{subject.name}</p>
-                  <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                  <p className="text-sm text-soft">
                     Exam: {formatDate(subject.examDate)}
                   </p>
-                  <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                  <p className="text-sm text-soft">
                     {getHoursDone(data, today, subject.id)} of{" "}
                     {formatHours(subject.hoursNeeded, "study")} done
                   </p>
@@ -53,7 +53,7 @@ export default function SubjectSection({
                   type="button"
                   onClick={() => onDeleteSubject(subject.id)}
                   aria-label={`Delete ${subject.name}`}
-                  className="h-11 shrink-0 rounded-lg border border-red-700 px-3 text-sm font-medium text-red-700 hover:bg-red-50 dark:border-red-400 dark:text-red-400 dark:hover:bg-red-950"
+                  className="button button-danger button-small shrink-0"
                 >
                   Delete
                 </button>
@@ -64,8 +64,10 @@ export default function SubjectSection({
       </section>
 
       <section>
-        <h2 className="mb-4 text-xl font-semibold">Your free time</h2>
-        <HoursForm startHours={hoursPerDay} onChangeHours={onChangeHours} />
+        <h2 className="section-title">Your free time</h2>
+        <div className="card">
+          <HoursForm startHours={hoursPerDay} onChangeHours={onChangeHours} />
+        </div>
       </section>
     </>
   );

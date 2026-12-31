@@ -23,24 +23,29 @@ export function readTimes({ startDate, endDate, allDay, hours }) {
 export default function TimeFields({ idStart, times, errors, onChange }) {
   return (
     <>
-      <Field
-        id={`${idStart}-start`}
-        label="Start date"
-        type="date"
-        max="9999-12-31"
-        value={times.startDate}
-        onChange={(event) => onChange({ startDate: event.target.value })}
-        error={errors.startDate}
-      />
-      <Field
-        id={`${idStart}-end`}
-        label="End date"
-        type="date"
-        max="9999-12-31"
-        value={times.endDate}
-        onChange={(event) => onChange({ endDate: event.target.value })}
-        error={errors.endDate}
-      />
+      {/* Side by side, if this form (not the whole screen) is wide enough. */}
+      <div className="@container">
+        <div className="grid items-start gap-4 @sm:grid-cols-2">
+          <Field
+            id={`${idStart}-start`}
+            label="Start date"
+            type="date"
+            max="9999-12-31"
+            value={times.startDate}
+            onChange={(event) => onChange({ startDate: event.target.value })}
+            error={errors.startDate}
+          />
+          <Field
+            id={`${idStart}-end`}
+            label="End date"
+            type="date"
+            max="9999-12-31"
+            value={times.endDate}
+            onChange={(event) => onChange({ endDate: event.target.value })}
+            error={errors.endDate}
+          />
+        </div>
+      </div>
 
       <label className="flex min-h-11 items-center gap-3 font-medium">
         <input
@@ -48,7 +53,7 @@ export default function TimeFields({ idStart, times, errors, onChange }) {
           type="checkbox"
           checked={times.allDay}
           onChange={(event) => onChange({ allDay: event.target.checked })}
-          className="size-5"
+          className="size-5 accent-accent"
         />
         It takes all day
       </label>

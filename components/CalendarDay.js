@@ -115,7 +115,7 @@ export default function CalendarDay({
         <div
           id="event-message"
           tabIndex={-1}
-          className="space-y-1 rounded-lg bg-blue-50 p-4 text-blue-900 dark:bg-blue-950 dark:text-blue-200"
+          className="appear space-y-1 rounded-xl border border-accent bg-accent-soft p-4"
         >
           {message.removed ? (
             <p className="wrap-break-word">
@@ -152,7 +152,7 @@ export default function CalendarDay({
           id="add-event"
           type="button"
           onClick={openForm}
-          className="h-12 w-full rounded-lg border border-blue-700 px-4 font-medium text-blue-700 hover:bg-blue-50 dark:border-blue-400 dark:text-blue-300 dark:hover:bg-blue-950"
+          className="button button-plain w-full"
         >
           Add a personal event
         </button>

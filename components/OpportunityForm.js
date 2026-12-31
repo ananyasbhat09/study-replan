@@ -94,7 +94,7 @@ export default function OpportunityForm({ startValues, onCheck, onEdit }) {
                 value={value}
                 checked={priority === value}
                 onChange={() => setPriority(value)}
-                className="size-5"
+                className="size-5 accent-accent"
               />
               {label}
             </label>
@@ -104,7 +104,7 @@ export default function OpportunityForm({ startValues, onCheck, onEdit }) {
 
       <button
         type="submit"
-        className="h-12 w-full rounded-lg bg-blue-700 px-4 font-medium text-white hover:bg-blue-800"
+        className="button button-main w-full"
       >
         Can I take this on?
       </button>

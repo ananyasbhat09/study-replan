@@ -9,7 +9,7 @@ export default function ClashWarnings({ clashes }) {
   if (texts.length === 0) return null;
 
   return (
-    <ul className="space-y-1 rounded-lg border border-red-700 bg-red-50 p-4 font-medium text-red-800 dark:border-red-400 dark:bg-red-950 dark:text-red-200">
+    <ul className="space-y-1 rounded-xl border border-bad-line bg-bad-soft p-4 font-medium text-bad">
       {texts.map((text, index) => (
         <li key={index} className="wrap-break-word">
           {text}

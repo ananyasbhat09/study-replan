@@ -35,7 +35,7 @@ export default function EventForm({ date, onAdd, onCancel }) {
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="space-y-4 rounded-lg border border-zinc-300 p-4 dark:border-zinc-700"
+      className="card space-y-4"
     >
       <h3 className="font-semibold">Add a personal event</h3>
       <Field
@@ -56,14 +56,14 @@ export default function EventForm({ date, onAdd, onCancel }) {
       <div className="flex gap-2">
         <button
           type="submit"
-          className="h-12 flex-1 rounded-lg bg-blue-700 px-4 font-medium text-white hover:bg-blue-800"
+          className="button button-main flex-1"
         >
           Add event
         </button>
         <button
           type="button"
           onClick={onCancel}
-          className="h-12 rounded-lg border border-zinc-500 px-4 font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800"
+          className="button button-plain"
         >
           Cancel
         </button>

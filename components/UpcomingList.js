@@ -5,18 +5,18 @@ import { getUpcoming } from "@/lib/upcoming";
 // The label for each type. All opportunities share one colour.
 const LABELS = { exam: "Exam", personal: "Personal event", ...OPPORTUNITY_TYPES };
 const LABEL_COLOURS = {
-  exam: "bg-red-100 text-red-900 dark:bg-red-900 dark:text-red-100",
-  personal: "bg-teal-100 text-teal-900 dark:bg-teal-900 dark:text-teal-100",
+  exam: "bg-bad-soft text-bad",
+  personal: "bg-event-soft text-event",
 };
 const OPPORTUNITY_COLOUR =
-  "bg-purple-100 text-purple-900 dark:bg-purple-900 dark:text-purple-100";
+  "bg-opportunity-soft text-opportunity";
 
 // The next few things. Pressing one calls onOpen with its next date.
 export default function UpcomingList({ data, today, onOpen }) {
   const items = getUpcoming(data, today);
   if (items.length === 0) {
     return (
-      <p className="text-zinc-600 dark:text-zinc-400">Nothing coming up yet.</p>
+      <p className="text-soft">Nothing coming up yet.</p>
     );
   }
 
@@ -28,7 +28,7 @@ export default function UpcomingList({ data, today, onOpen }) {
           <button
             type="button"
             onClick={() => onOpen(item.date)}
-            className="flex w-full items-center justify-between gap-4 rounded-lg border border-zinc-300 p-3 text-left hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+            className="card flex w-full items-center justify-between gap-4 p-3 text-left hover:border-accent"
           >
             <span className="min-w-0 wrap-break-word">
               <span className="font-medium">{item.name}</span>{" "}
@@ -39,7 +39,7 @@ export default function UpcomingList({ data, today, onOpen }) {
               >
                 {LABELS[item.type]}
               </span>{" "}
-              <span className="mt-1 block text-sm text-zinc-600 dark:text-zinc-400">
+              <span className="mt-1 block text-sm text-soft">
                 {formatRange(item.startDate, item.endDate)}
               </span>
             </span>{" "}
