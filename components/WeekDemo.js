@@ -149,6 +149,9 @@ export default function WeekDemo() {
 
   return (
     <div className="card space-y-5 sm:p-6">
+      <p className="w-fit rounded bg-accent-soft px-2 py-0.5 text-sm font-medium text-accent-ink">
+        Example
+      </p>
       <div className="rounded-xl border border-line p-1">
         <ol className="grid grid-cols-7">
           {DAY_NAMES.map((name, index) => (
@@ -203,8 +206,8 @@ export default function WeekDemo() {
 
       <Answer result={result} />
       <p className="text-sm text-soft">
-        In this example, the Physics exam needs 6 study hours and you have 2 free
-        hours a day. Each bud is a study day. Nothing here is saved.
+        In this example, your exam needs 6 study hours and you have 2 free hours a
+        day. Each bud is a study day. Nothing here is saved.
       </p>
     </div>
   );

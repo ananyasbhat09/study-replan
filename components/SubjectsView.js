@@ -8,7 +8,8 @@ import SubjectForm from "./SubjectForm";
 export default function SubjectsView({
   data,
   today,
-  onTryExample,
+  isExample,
+  canSeeExample,
   onAddSubject,
   onDeleteSubject,
   onChangeHours,
@@ -25,15 +26,25 @@ export default function SubjectsView({
         {subjects.length === 0 && (
           <>
             <p className="mt-1">
-              Add your first subject to start, or look at an example.
+              {canSeeExample
+                ? "Add your first subject to start, or look at an example."
+                : "Add your first subject to start."}
             </p>
-            <button
-              type="button"
-              onClick={onTryExample}
-              className="button button-plain mt-4 w-full lg:w-72"
-            >
-              Try an example
-            </button>
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+              <button
+                type="button"
+                onClick={() => document.getElementById("subject-name")?.focus()}
+                className="button button-main sm:min-w-52"
+              >
+                Add your first subject
+              </button>
+              {canSeeExample && (
+                // A normal link, for the reason in StartButtons.js.
+                <a href="/app?example" className="button button-plain sm:min-w-52">
+                  See an example
+                </a>
+              )}
+            </div>
           </>
         )}
       </div>
@@ -109,16 +120,22 @@ export default function SubjectsView({
             <h2 className="section-title">Your data</h2>
             {/* The link at the bottom of the Dashboard points here. */}
             <div id="your-data" tabIndex={-1} className="card">
-              <p className="mb-4 text-soft">
-                Your plan is saved only in this browser, on this device.
-              </p>
-              <button
-                type="button"
-                onClick={onClearAll}
-                className="button button-danger w-full"
-              >
-                Clear all data
-              </button>
+              {isExample ? (
+                <p className="text-soft">Changes in the example are not saved.</p>
+              ) : (
+                <>
+                  <p className="mb-4 text-soft">
+                    Your plan is saved only in this browser, on this device.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={onClearAll}
+                    className="button button-danger w-full"
+                  >
+                    Clear all data
+                  </button>
+                </>
+              )}
             </div>
           </section>
         </div>

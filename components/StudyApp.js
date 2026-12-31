@@ -12,20 +12,15 @@ import {
   undoMissed,
 } from "@/lib/days";
 import { addEvent, removeEvent } from "@/lib/events";
-import { makeExample, makeExampleData } from "@/lib/example";
 import { getOpportunitiesByDate, replanAll } from "@/lib/opportunity";
 import { getRevisionNotes, getWarnings } from "@/lib/planner";
 import { getQuote } from "@/lib/quotes";
-import {
-  clearData,
-  emptyData,
-  hasSavedData,
-  openData,
-  saveData,
-} from "@/lib/storage";
+import { openApp, saveChange } from "@/lib/start";
+import { clearData, emptyData, isEmpty } from "@/lib/storage";
 import { getFirstViewId } from "@/lib/views";
 import Calendar from "./Calendar";
 import DayCard from "./DayCard";
+import ExampleBanner from "./ExampleBanner";
 import Menu from "./Menu";
 import OpportunitySection from "./OpportunitySection";
 import PlanView from "./PlanView";
@@ -45,17 +40,6 @@ const PROBLEM_MESSAGES = {
     "We could not read your saved plan, so we are starting with an empty one.",
 };
 
-// What the app starts with. "See an example" on the welcome page opens
-// /app?example. It only works without saved data, and it is not saved until the
-// student changes something.
-function loadStart() {
-  const wantsExample = new URLSearchParams(window.location.search).has("example");
-  if (wantsExample && !hasSavedData()) {
-    return { problem: null, ...makeExampleData(getToday()) };
-  }
-  return { ...openData(getToday()), opportunity: null };
-}
-
 // One of the four views. All of them stay on the page and only one is visible,
 // so they share the same data and a half-typed form is never lost.
 function View({ id, openView, children }) {
@@ -71,8 +55,9 @@ export default function StudyApp() {
   // "Loading" message from page.js, and run the rest only in the browser.
   use(browser("The saved plan is in localStorage."));
 
-  // Reads the saved data once, when the app opens.
-  const [loaded] = useState(loadStart);
+  // Reads the saved data, or makes the example, once when the app opens.
+  const [loaded] = useState(() => openApp(window.location.search, getToday()));
+  const { isExample } = loaded;
   // Subjects from an older version of the app have no colour yet.
   const [data, setData] = useState(() => ({
     ...loaded.data,
@@ -82,17 +67,13 @@ export default function StudyApp() {
   const [today, setToday] = useState(getToday);
   // Changing this key starts the whole screen again, with empty boxes.
   const [screenKey, setScreenKey] = useState(0);
-  // Fills the opportunity form after "Try an example". Otherwise null.
-  const [exampleOpportunity, setExampleOpportunity] = useState(
-    loaded.opportunity,
-  );
   // The day that was just completed, while its flower opens. Otherwise null.
   const [bloomDate, setBloomDate] = useState(null);
   useFreshPage();
   const isWide = useMediaQuery(WIDE_SCREEN);
   // Only for an address without a view, so it is decided once.
   const [firstView] = useState(() =>
-    getFirstViewId(loaded.data, loaded.opportunity !== null),
+    getFirstViewId(loaded.data, isExample),
   );
   const view = useView(firstView);
   const { subjects, hoursPerDay, opportunities, events, plan } = data;
@@ -109,6 +90,7 @@ export default function StudyApp() {
   // Every change goes through here, so the plan is always up to date and
   // always respects missed days and accepted opportunities. Opening
   // the app saves nothing, except a plan made with older rules (see openData).
+  // The example is never saved.
   // Days before today stay the same, and so does today once it is completed.
   function update(changes) {
     const newData = { ...data, ...changes };
@@ -122,37 +104,21 @@ export default function StudyApp() {
 
     // While the free hours box is empty or wrong, keep the last good save.
     if (changes.hoursPerDay !== null) {
-      setProblem(saveData(newData) ? null : "blocked");
+      setProblem(saveChange(newData, isExample));
     }
   }
 
-  function tryExample() {
-    const { subject, opportunity, ...example } = makeExample(getToday());
-    flushSync(() => {
-      update({
-        subjects: [{ id: String(Date.now()), ...subject }],
-        // Keep the free hours if the student already gave them.
-        hoursPerDay: hoursPerDay ?? example.hoursPerDay,
-      });
-      setExampleOpportunity(opportunity);
-      setScreenKey(screenKey + 1);
-    });
-    // Go to the filled form, so the student can press the button.
-    window.location.hash = "check";
-  }
-
+  // The example does not have this button.
   function clearAll() {
     const sure = window.confirm(
       "Are you sure? This deletes all your subjects, opportunities, personal events and your plan. You can't undo it.",
     );
     if (!sure) return;
 
-    // Without "?example", a refresh keeps the app empty.
     window.history.replaceState(null, "", "/app#subjects");
     flushSync(() => {
       setProblem(clearData() ? null : "blocked");
       setData(emptyData);
-      setExampleOpportunity(null);
       setScreenKey(screenKey + 1);
     });
     // The button is far down the page, so go back to the top.
@@ -220,13 +186,20 @@ export default function StudyApp() {
           <p className="text-2xl font-bold tracking-tight sm:text-3xl">
             {/* A normal link, for the reason in StartButtons.js. */}
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-            <a id="app-title" href="/">
+            <a
+              id="app-title"
+              href="/"
+              aria-label="CanITake home"
+              className="flex min-h-11 items-center rounded-lg underline-offset-4 hover:text-accent-ink hover:underline"
+            >
               CanITake
             </a>
           </p>
           {isWide && menu}
           <ThemeSwitch />
         </header>
+
+        {isExample && <ExampleBanner />}
 
         {problem && (
           <p
@@ -251,6 +224,14 @@ export default function StudyApp() {
             >
               {getQuote(today)}
             </p>
+            {!hasSubjects && (
+              <a
+                href="#subjects/subject-name"
+                className="button button-main mt-6 w-full sm:w-72"
+              >
+                Add your first subject
+              </a>
+            )}
           </div>
 
           <PlanWarnings warnings={warnings}>
@@ -314,7 +295,7 @@ export default function StudyApp() {
         <View id="check" openView={view}>
           <OpportunitySection
             data={data}
-            exampleOpportunity={exampleOpportunity}
+            exampleOpportunity={loaded.opportunity}
             onChange={(newOpportunities) =>
               update({ opportunities: newOpportunities })
             }
@@ -341,7 +322,9 @@ export default function StudyApp() {
           <SubjectsView
             data={data}
             today={today}
-            onTryExample={tryExample}
+            isExample={isExample}
+            // Only for new visitors, because a saved plan always opens first.
+            canSeeExample={isEmpty(data) && problem !== "broken"}
             onAddSubject={addSubject}
             onDeleteSubject={deleteSubject}
             onChangeHours={(hours) => update({ hoursPerDay: hours })}
