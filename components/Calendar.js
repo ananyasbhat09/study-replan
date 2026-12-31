@@ -7,7 +7,8 @@ import { formatDay, formatMonth } from "@/lib/format";
 import { getGarden } from "@/lib/garden";
 import { addDays } from "@/lib/planner";
 import CalendarDay from "./CalendarDay";
-import { DriftingPetals, Plant, Star } from "./Garden";
+import { Plant, Star } from "./Garden";
+import PetalArea from "./PetalArea";
 import { getToday } from "./SubjectForm";
 import UpcomingList from "./UpcomingList";
 
@@ -121,10 +122,8 @@ export default function Calendar({
       <section>
         <h2 className="section-title">Your calendar</h2>
         <div className="space-y-4">
-          <div className="card garden">
-            <DriftingPetals />
-            {/* "relative" keeps all of this in front of the petals. */}
-            <div className="relative space-y-4">
+          <PetalArea className="card garden">
+            <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 id="calendar-month" aria-live="polite" className="text-lg font-semibold">
                   {formatMonth(current)}
@@ -222,7 +221,7 @@ export default function Calendar({
                 ))}
               </ul>
             </div>
-          </div>
+          </PetalArea>
 
           {selected ? (
             // The key gives each day a fresh form.

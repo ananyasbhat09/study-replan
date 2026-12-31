@@ -117,32 +117,3 @@ export function Plant({
   }
   return null;
 }
-
-// Where each petal starts, in percent, and how long it takes to drift down.
-const PETALS = [
-  { left: 6, top: 12, seconds: 38 },
-  { left: 24, top: 64, seconds: 46 },
-  { left: 41, top: 30, seconds: 42 },
-  { left: 58, top: 84, seconds: 50 },
-  { left: 74, top: 46, seconds: 40 },
-  { left: 90, top: 8, seconds: 48 },
-];
-
-// The petals behind the calendar. They never catch a click.
-export function DriftingPetals() {
-  return (
-    <div aria-hidden="true" className="petals">
-      {PETALS.map(({ left, top, seconds }) => (
-        <span
-          key={left}
-          style={{
-            left: `${left}%`,
-            top: `${top}%`,
-            "--top": top,
-            "--seconds": `${seconds}s`,
-          }}
-        />
-      ))}
-    </div>
-  );
-}

@@ -185,21 +185,39 @@ body::before {
   }
 
   .garden {
-    position: relative;
-    overflow: hidden;
     background: var(--garden-from)
       linear-gradient(160deg, var(--garden-from), var(--garden-to));
+  }
+
+  /* The welcome page. Its petals stay in the window while it scrolls. */
+  .welcome {
+    --petal: light-dark(#e6d8ff, #35296b);
+
+    .petals {
+      position: fixed;
+    }
+  }
+
+  /* The big flower behind the title. The bud is only there at the start. */
+  .title-flower {
+    --subject: light-dark(#eadfff, #35276b);
+    --heart: light-dark(#fbe7ae, #54431f);
+  }
+
+  .title-bud {
+    opacity: 0;
   }
 
   .garden .button-plain {
     border-color: var(--accent-ink);
   }
 
-  /* Behind everything else in the calendar card. */
+  /* Behind everything else in its area. They never catch a click. */
   .petals {
     position: absolute;
     inset: 0;
-    container-type: size;
+    overflow: hidden;
+    border-radius: inherit;
     pointer-events: none;
 
     span {
@@ -208,7 +226,6 @@ body::before {
       height: 0.8rem;
       border-radius: 100% 0;
       background: var(--petal);
-      transform: rotate(25deg);
     }
   }
 
@@ -298,22 +315,9 @@ body::before {
       border-color 150ms;
   }
 
-  /* From above the calendar card to below it, and then again. */
+  /* The petals only move when Petals.js gives them a new place. */
   .petals span {
-    animation: drift var(--seconds) linear infinite;
-    animation-delay: calc(var(--top) * var(--seconds) / -100);
-  }
-
-  @keyframes drift {
-    from {
-      transform: translate(0, calc((-10 - var(--top)) * 1cqh)) rotate(0deg);
-    }
-    50% {
-      transform: translate(1.5rem, calc((50 - var(--top)) * 1cqh)) rotate(120deg);
-    }
-    to {
-      transform: translate(0, calc((110 - var(--top)) * 1cqh)) rotate(240deg);
-    }
+    transition: transform 3s ease-in-out;
   }
 
   /* Plays once, right after "I completed this". */
@@ -326,6 +330,25 @@ body::before {
     from {
       opacity: 0;
       transform: scale(0.1) rotate(-120deg);
+    }
+  }
+
+  /* Once, when the welcome page opens: the bud goes and the flower comes. */
+  .title-bud {
+    animation: bud 700ms 300ms ease-in both;
+  }
+
+  .title-petals {
+    transform-origin: 12px 12px;
+    animation: bloom 1600ms 800ms ease-out backwards;
+  }
+
+  @keyframes bud {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
     }
   }
 

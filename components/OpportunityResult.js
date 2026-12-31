@@ -8,7 +8,7 @@ const mainButtonStyle =
   "button button-main w-full";
 
 // The heading and reason for each status.
-function getMessage(status, suggestions) {
+export function getMessage(status, suggestions) {
   if (status === "exam-clash") {
     return {
       heading: "Check your exam day first",

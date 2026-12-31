@@ -12,11 +12,17 @@ import {
   undoMissed,
 } from "@/lib/days";
 import { addEvent, removeEvent } from "@/lib/events";
-import { makeExample } from "@/lib/example";
+import { makeExample, makeExampleData } from "@/lib/example";
 import { getOpportunitiesByDate, replanAll } from "@/lib/opportunity";
 import { getRevisionNotes, getWarnings } from "@/lib/planner";
 import { getQuote } from "@/lib/quotes";
-import { clearData, emptyData, loadData, saveData } from "@/lib/storage";
+import {
+  clearData,
+  emptyData,
+  hasSavedData,
+  loadData,
+  saveData,
+} from "@/lib/storage";
 import Calendar from "./Calendar";
 import DayCard from "./DayCard";
 import OpportunitySection from "./OpportunitySection";
@@ -25,6 +31,7 @@ import { getToday } from "./SubjectForm";
 import SubjectSection from "./SubjectSection";
 import SummaryCards from "./SummaryCards";
 import ThemeSwitch from "./ThemeSwitch";
+import useFreshPage from "./useFreshPage";
 import useMediaQuery, { WIDE_SCREEN } from "./useMediaQuery";
 
 const PROBLEM_MESSAGES = {
@@ -34,13 +41,24 @@ const PROBLEM_MESSAGES = {
     "We could not read your saved plan, so we are starting with an empty one.",
 };
 
+// What the app starts with. "See an example" on the welcome page opens
+// /app?example. It only works without saved data, and it is not saved until the
+// student changes something.
+function loadStart() {
+  const wantsExample = new URLSearchParams(window.location.search).has("example");
+  if (wantsExample && !hasSavedData()) {
+    return { problem: null, ...makeExampleData(getToday()) };
+  }
+  return { ...loadData(), opportunity: null };
+}
+
 export default function StudyApp() {
   // The server can't see localStorage. This line makes the server show the
   // "Loading" message from page.js, and run the rest only in the browser.
   use(browser("The saved plan is in localStorage."));
 
   // Reads the saved data once, when the app opens.
-  const [loaded] = useState(loadData);
+  const [loaded] = useState(loadStart);
   // Subjects from an older version of the app have no colour yet.
   const [data, setData] = useState(() => ({
     ...loaded.data,
@@ -51,9 +69,12 @@ export default function StudyApp() {
   // Changing this key starts the whole screen again, with empty boxes.
   const [screenKey, setScreenKey] = useState(0);
   // Fills the opportunity form after "Try an example". Otherwise null.
-  const [exampleOpportunity, setExampleOpportunity] = useState(null);
+  const [exampleOpportunity, setExampleOpportunity] = useState(
+    loaded.opportunity,
+  );
   // The day that was just completed, while its flower opens. Otherwise null.
   const [bloomDate, setBloomDate] = useState(null);
+  useFreshPage();
   const isWide = useMediaQuery(WIDE_SCREEN);
   const { subjects, hoursPerDay, opportunities, events, plan } = data;
   const hasSubjects = subjects.length > 0;
@@ -109,6 +130,8 @@ export default function StudyApp() {
     );
     if (!sure) return;
 
+    // Without "?example", a refresh keeps the app empty.
+    window.history.replaceState(null, "", "/app");
     flushSync(() => {
       setProblem(clearData() ? null : "blocked");
       setData(emptyData);
@@ -290,7 +313,9 @@ export default function StudyApp() {
             tabIndex={-1}
             className="text-3xl font-bold tracking-tight sm:text-4xl"
           >
-            CanITake
+            {/* A normal link, for the reason in StartButtons.js. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a href="/">CanITake</a>
           </h1>
           <ThemeSwitch />
         </div>

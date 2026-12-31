@@ -1,11 +1,15 @@
 "use client";
 
-import { useLayoutEffect, useState } from "react";
+import { use, useLayoutEffect, useState } from "react";
+import { browser } from "react-dom";
 import { loadTheme, saveTheme } from "@/lib/theme";
 import useMediaQuery, { DARK_DEVICE } from "./useMediaQuery";
 
-// Switches between dark and light mode.
+// Switches between dark and light mode. The server can't know the mode, so this
+// only runs in the browser and needs a <Suspense> around it.
 export default function ThemeSwitch() {
+  use(browser("The chosen mode is in localStorage."));
+
   // "dark", "light" or null, which means "follow the device". If the browser
   // blocks saving, the page itself still knows the choice.
   const [theme, setTheme] = useState(
