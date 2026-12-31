@@ -139,7 +139,7 @@ export default function CalendarDay({
         today={today}
         actions={actions}
         idStart="calendar"
-        // Today's work is already at the top of the page.
+        // Today's work is already higher up on the Dashboard.
         hideStudy={date === today && subjects.length > 0}
         onRemoveEvent={remove}
       />

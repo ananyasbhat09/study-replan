@@ -92,6 +92,13 @@ const CARD_COLOURS = {
   normal: "",
 };
 
+// Today's work is higher up in the same view.
+function goToTodaysWork() {
+  const heading = document.getElementById("today-work");
+  heading?.focus();
+  heading?.scrollIntoView();
+}
+
 // One day, with its exams, activities, sessions and buttons.
 // The plan and the calendar both use it. `idStart` keeps their ids different.
 // `activities` are the opportunities and personal events on this day.
@@ -244,12 +251,13 @@ export default function DayCard({
       )}
 
       {hideStudy && (
-        <a
-          href="#today-work"
-          className="mt-1 inline-flex min-h-11 items-center link"
+        <button
+          type="button"
+          onClick={goToTodaysWork}
+          className="link mt-1 flex min-h-11 items-center"
         >
           See today’s work
-        </a>
+        </button>
       )}
       {!hideStudy && isEditing && (
         <DayHoursForm

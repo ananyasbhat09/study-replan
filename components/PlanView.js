@@ -1,7 +1,8 @@
-import { formatHours, formatRange } from "@/lib/format";
+import { formatRange } from "@/lib/format";
 import { getOpportunitiesByDate } from "@/lib/opportunity";
 import { groupFreeDays } from "@/lib/planner";
 import DayCard from "./DayCard";
+import PlanWarnings from "./PlanWarnings";
 
 function Message({ children }) {
   return <p className="text-soft">{children}</p>;
@@ -36,10 +37,24 @@ export default function PlanView({
   const { plan, subjects, opportunities, events, hoursPerDay } = data;
 
   if (subjects.length === 0) {
-    return <Message>Add a subject to see your study plan here.</Message>;
+    return (
+      <Message>
+        <a href="#subjects" className="link">
+          Add a subject
+        </a>{" "}
+        to see your study plan here.
+      </Message>
+    );
   }
   if (hoursPerDay === null) {
-    return <Message>Enter your free hours per day to see your plan.</Message>;
+    return (
+      <Message>
+        <a href="#subjects" className="link">
+          Enter your free hours per day
+        </a>{" "}
+        to see your plan.
+      </Message>
+    );
   }
 
   // Opportunities and personal events both take time on a day.
@@ -49,7 +64,7 @@ export default function PlanView({
     (byDate[day.date] ?? []).map((activity) => activity.name).join(", ");
 
   const pastDays = plan.filter((day) => day.date < today);
-  // Today is not here, because it has its own place at the top of the page.
+  // Today is not here, because it has its own place on the Dashboard.
   const daysAhead = plan.filter((day) => day.date > today);
 
   function showDay(day) {
@@ -66,19 +81,7 @@ export default function PlanView({
 
   return (
     <div className="space-y-4">
-      {/* role="status" makes screen readers read out new warnings. */}
-      <div role="status">
-        {warnings.length > 0 && (
-          <ul className="space-y-1 rounded-xl border border-bad-line bg-bad-soft p-4 font-medium text-bad">
-            {warnings.map((warning) => (
-              <li key={warning.subjectId} className="wrap-break-word">
-                {warning.name} is short by {formatHours(warning.hoursShort)}{" "}
-                before the exam.
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      <PlanWarnings warnings={warnings} />
 
       {revisionNotes.length > 0 && (
         <ul className="space-y-1 rounded-xl bg-accent-soft p-4 text-sm">
@@ -93,6 +96,11 @@ export default function PlanView({
 
       <Message>
         Mark a missed day before you study again, so your plan stays correct.
+        Today’s work is on the{" "}
+        <a href="#dashboard" className="link">
+          Dashboard
+        </a>
+        .
       </Message>
 
       {pastDays.length > 0 && (

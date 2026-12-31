@@ -118,8 +118,8 @@ export default function Calendar({
   }
 
   return (
-    <>
-      <section>
+    <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <section className="min-w-0">
         <h2 className="section-title">Your calendar</h2>
         <div className="space-y-4">
           <PetalArea className="card garden">
@@ -180,7 +180,9 @@ export default function Calendar({
                           <td
                             key={place}
                             aria-selected={date === selected}
-                            className="p-0 align-top"
+                            // Its turn when the calendar grows (see globals.css).
+                            style={{ "--turn": index * 7 + place }}
+                            className="growing-day p-0 align-top"
                           >
                             <CalendarCell
                               date={date}
@@ -242,11 +244,11 @@ export default function Calendar({
         </div>
       </section>
 
-      <section>
+      <section className="min-w-0">
         <h2 className="section-title">Upcoming</h2>
         <UpcomingList data={data} today={today} onOpen={openDay} />
       </section>
-    </>
+    </div>
   );
 }
 

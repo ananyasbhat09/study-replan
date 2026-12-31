@@ -13,7 +13,7 @@ export default function OpportunityList({ data, onRemove }) {
   if (opportunities.length === 0) {
     return (
       <p className="text-soft">
-        Nothing accepted yet. Check one above to see if it fits.
+        Nothing accepted yet. Check one to see if it fits.
       </p>
     );
   }

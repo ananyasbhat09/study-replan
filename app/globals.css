@@ -151,6 +151,13 @@ body::before {
 
 /* A clear outline for people who use the keyboard. */
 @layer base {
+  /* Keeps the box with the focus above the menu at the bottom. */
+  html {
+    scroll-padding-bottom: 7rem;
+    /* The menu stays in the same place in short and long views. */
+    scrollbar-gutter: stable;
+  }
+
   :focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 2px;
@@ -159,6 +166,34 @@ body::before {
 
 /* The looks that many parts share. Tailwind classes can still change them. */
 @layer components {
+  .view-title {
+    font-size: 1.875rem;
+    line-height: 2.25rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  /* The menu at the bottom of a small screen. */
+  .bottom-menu {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+    padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom));
+    box-shadow: 0 -4px 12px var(--shadow);
+  }
+
+  /* Only there while "Can I take this on?" opens. */
+  .split-paths {
+    display: none;
+    position: absolute;
+    inset: 0 0 auto;
+    height: 14rem;
+    width: 100%;
+    pointer-events: none;
+  }
+
   .section-title {
     margin-bottom: 1rem;
     font-size: 1.375rem;
@@ -313,6 +348,89 @@ body::before {
     transition:
       background-color 150ms,
       border-color 150ms;
+  }
+
+  /* The openings of the four views. useView.js sets data-opening for less than
+     half a second. They only change how things look, so every button and box
+     works from the start. */
+
+  /* Dashboard: the days grow one after another. */
+  [data-opening] .growing-day {
+    transform-origin: bottom;
+    animation: grow 180ms calc(var(--turn) * 7ms) ease-out backwards;
+  }
+
+  @keyframes grow {
+    from {
+      opacity: 0;
+      transform: scale(0.5);
+    }
+  }
+
+  /* Can I take this on?: two paths split, and then the form appears. */
+  [data-opening] .split-paths {
+    display: block;
+    animation: leave 120ms 220ms ease-in both;
+
+    path {
+      stroke-dasharray: 1;
+      animation: draw 220ms ease-out both;
+    }
+  }
+
+  [data-opening] .after-paths {
+    animation: arrive 180ms 220ms ease-out backwards;
+  }
+
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes leave {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes arrive {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* My plan: comes in from the side, like a page of a notebook. */
+  #view-plan[data-opening] {
+    transform-origin: left top;
+    animation: turn-page 380ms ease-out;
+  }
+
+  @keyframes turn-page {
+    from {
+      opacity: 0;
+      transform: perspective(1200px) translateX(5rem) rotateY(-14deg);
+    }
+  }
+
+  /* Subjects: the parts fan out like cards in a hand. */
+  [data-opening] .fan {
+    transform-origin: bottom left;
+    animation: fan 380ms ease-out backwards;
+  }
+
+  [data-opening] .fan:nth-child(2) {
+    animation-delay: 80ms;
+  }
+
+  @keyframes fan {
+    from {
+      opacity: 0;
+      transform: translateY(1.5rem) rotate(-4deg);
+    }
   }
 
   /* The petals only move when Petals.js gives them a new place. */

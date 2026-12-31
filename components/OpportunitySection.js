@@ -15,6 +15,24 @@ function changeAndFocus(change, id) {
   document.getElementById(id)?.focus();
 }
 
+// Two paths that split apart, for a moment, when this view opens. The movement
+// is in app/globals.css.
+function SplitPaths() {
+  return (
+    <svg
+      viewBox="0 0 200 100"
+      aria-hidden="true"
+      className="split-paths"
+      fill="none"
+      strokeWidth="5"
+      strokeLinecap="round"
+    >
+      <path d="M100 95V70C100 45 40 50 30 8" pathLength="1" stroke="var(--accent)" />
+      <path d="M100 95V70C100 45 160 50 170 8" pathLength="1" stroke="var(--stem)" />
+    </svg>
+  );
+}
+
 export default function OpportunitySection({
   data,
   exampleOpportunity,
@@ -58,52 +76,59 @@ export default function OpportunitySection({
   }
 
   return (
-    <>
+    <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       {/* The most noticeable part: the only card with a coloured top. */}
       <section className="card border-2 border-accent p-0 shadow-xl">
         <div className="rounded-t-[0.85rem] bg-linear-to-r from-accent to-accent-hover px-4 py-5 text-white sm:px-6">
-          <h2
+          <h1
             id="can-i-take-this-on"
             tabIndex={-1}
-            className="scroll-mt-6 text-3xl font-bold tracking-tight outline-white"
+            className="text-3xl font-bold tracking-tight outline-white"
           >
             Can I take this on?
-          </h2>
+          </h1>
           <p className="mt-1">
             Check a hackathon, internship, contest or daily practice against your
             exams.
           </p>
         </div>
-        <div className="p-4 sm:p-6">
-          {canCheck ? (
-            <OpportunityForm
-              key={formKey}
-              startValues={startValues}
-              onCheck={(opportunity) =>
-                changeAndFocus(
-                  () => setCandidate(opportunity),
-                  "opportunity-result",
-                )
-              }
-              onEdit={() => setCandidate(null)}
-            />
-          ) : (
-            <p className="font-medium">
-              First add a subject and your free hours per day.
-            </p>
-          )}
-          {result && (
-            <OpportunityResult
-              opportunity={candidate}
-              result={result}
-              hoursPerDay={hoursPerDay}
-              accepted={opportunities}
-              onAccept={accept}
-              onCancel={() =>
-                changeAndFocus(() => setCandidate(null), "opportunity-name")
-              }
-            />
-          )}
+        <div className="relative p-4 sm:p-6">
+          <SplitPaths />
+          <div className="after-paths">
+            {canCheck ? (
+              <OpportunityForm
+                key={formKey}
+                startValues={startValues}
+                onCheck={(opportunity) =>
+                  changeAndFocus(
+                    () => setCandidate(opportunity),
+                    "opportunity-result",
+                  )
+                }
+                onEdit={() => setCandidate(null)}
+              />
+            ) : (
+              <p className="font-medium">
+                First{" "}
+                <a href="#subjects" className="link">
+                  add a subject and your free hours per day
+                </a>
+                .
+              </p>
+            )}
+            {result && (
+              <OpportunityResult
+                opportunity={candidate}
+                result={result}
+                hoursPerDay={hoursPerDay}
+                accepted={opportunities}
+                onAccept={accept}
+                onCancel={() =>
+                  changeAndFocus(() => setCandidate(null), "opportunity-name")
+                }
+              />
+            )}
+          </div>
         </div>
       </section>
 
@@ -120,6 +145,6 @@ export default function OpportunitySection({
           onRemove={remove}
         />
       </section>
-    </>
+    </div>
   );
 }

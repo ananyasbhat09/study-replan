@@ -23,16 +23,20 @@ import {
   loadData,
   saveData,
 } from "@/lib/storage";
+import { getFirstViewId } from "@/lib/views";
 import Calendar from "./Calendar";
 import DayCard from "./DayCard";
+import Menu from "./Menu";
 import OpportunitySection from "./OpportunitySection";
 import PlanView from "./PlanView";
+import PlanWarnings from "./PlanWarnings";
 import { getToday } from "./SubjectForm";
-import SubjectSection from "./SubjectSection";
+import SubjectsView from "./SubjectsView";
 import SummaryCards from "./SummaryCards";
 import ThemeSwitch from "./ThemeSwitch";
 import useFreshPage from "./useFreshPage";
 import useMediaQuery, { WIDE_SCREEN } from "./useMediaQuery";
+import useView from "./useView";
 
 const PROBLEM_MESSAGES = {
   blocked:
@@ -50,6 +54,16 @@ function loadStart() {
     return { problem: null, ...makeExampleData(getToday()) };
   }
   return { ...loadData(), opportunity: null };
+}
+
+// One of the four views. All of them stay on the page and only one is visible,
+// so they share the same data and a half-typed form is never lost.
+function View({ id, openView, children }) {
+  return (
+    <div id={`view-${id}`} hidden={id !== openView} className="space-y-10">
+      {children}
+    </div>
+  );
 }
 
 export default function StudyApp() {
@@ -76,6 +90,11 @@ export default function StudyApp() {
   const [bloomDate, setBloomDate] = useState(null);
   useFreshPage();
   const isWide = useMediaQuery(WIDE_SCREEN);
+  // Only for an address without a view, so it is decided once.
+  const [firstView] = useState(() =>
+    getFirstViewId(loaded.data, loaded.opportunity !== null),
+  );
+  const view = useView(firstView);
   const { subjects, hoursPerDay, opportunities, events, plan } = data;
   const hasSubjects = subjects.length > 0;
 
@@ -119,9 +138,7 @@ export default function StudyApp() {
       setScreenKey(screenKey + 1);
     });
     // Go to the filled form, so the student can press the button.
-    const heading = document.getElementById("can-i-take-this-on");
-    heading?.focus();
-    heading?.scrollIntoView();
+    window.location.hash = "check";
   }
 
   function clearAll() {
@@ -131,7 +148,7 @@ export default function StudyApp() {
     if (!sure) return;
 
     // Without "?example", a refresh keeps the app empty.
-    window.history.replaceState(null, "", "/app");
+    window.history.replaceState(null, "", "/app#subjects");
     flushSync(() => {
       setProblem(clearData() ? null : "blocked");
       setData(emptyData);
@@ -139,25 +156,24 @@ export default function StudyApp() {
       setScreenKey(screenKey + 1);
     });
     // The button is far down the page, so go back to the top.
-    document.getElementById("app-title")?.focus();
+    window.scrollTo(0, 0);
+    document.getElementById("subjects-title")?.focus();
   }
 
   function addSubject(subject) {
     // The time in milliseconds gives each subject its own id.
     const newSubject = { id: String(Date.now()), ...subject };
     flushSync(() => update({ subjects: [...subjects, newSubject] }));
-    if (hasSubjects) return;
-
-    // After the first subject the page changes its order, so take the student
-    // to the next thing: the free hours, or today's work.
-    const next = hoursPerDay === null ? "free-hours" : "today-work";
-    document.getElementById(next)?.focus();
+    // After the first subject, the free hours are the next thing to fill in.
+    if (!hasSubjects && hoursPerDay === null) {
+      document.getElementById("free-hours")?.focus();
+    }
   }
 
   function deleteSubject(id) {
     const others = subjects.filter((subject) => subject.id !== id);
     flushSync(() => update({ subjects: others }));
-    // Without subjects, the form is at the top of the page again.
+    // Without subjects, adding one is the next thing to do.
     if (others.length === 0) document.getElementById("add-subject")?.focus();
   }
 
@@ -186,188 +202,149 @@ export default function StudyApp() {
   const activitiesToday =
     getOpportunitiesByDate([...opportunities, ...events], subjects)[today] ?? [];
 
-  // The parts of the page. Their order is decided below.
-  const parts = {
-    today: (
-      <section>
-        <h2
-          id="today-work"
-          tabIndex={-1}
-          className="section-title scroll-mt-6"
-        >
-          Today’s work
-        </h2>
-        {hoursPerDay === null ? (
-          <p className="text-soft">
-            Enter your{" "}
-            <a
-              href="#free-hours"
-              className="link"
-            >
-              free hours per day
-            </a>{" "}
-            to see today’s work.
-          </p>
-        ) : (
-          <DayCard
-            key={today}
-            date={today}
-            data={data}
-            activities={activitiesToday}
-            today={today}
-            actions={dayActions}
-            isBlooming={bloomDate === today}
-            onBloomed={() => setBloomDate(null)}
-          />
-        )}
-      </section>
-    ),
-    opportunities: (
-      <OpportunitySection
-        data={data}
-        exampleOpportunity={exampleOpportunity}
-        onChange={(newOpportunities) =>
-          update({ opportunities: newOpportunities })
-        }
-      />
-    ),
-    plan: (
-      <section>
-        <h2 className="section-title">Your plan</h2>
-        <PlanView
-          data={data}
-          today={today}
-          warnings={getWarnings(plan, upcoming)}
-          revisionNotes={getRevisionNotes(plan, upcoming)}
-          actions={dayActions}
-        />
-      </section>
-    ),
-    subjects: (
-      <SubjectSection
-        data={data}
-        today={today}
-        onAddSubject={addSubject}
-        onDeleteSubject={deleteSubject}
-        onChangeHours={(hours) => update({ hoursPerDay: hours })}
-      />
-    ),
-    calendar: (
-      <Calendar
-        data={data}
-        today={today}
-        actions={dayActions}
-        bloomDate={bloomDate}
-        onBloomed={() => setBloomDate(null)}
-      />
-    ),
-    data: (
-      <section>
-        <h2 className="section-title">Your data</h2>
-        <div className="card">
-          <p className="mb-4 text-soft">
-            Your plan is saved only in this browser, on this device.
-          </p>
-          <button
-            type="button"
-            onClick={clearAll}
-            className="button button-danger w-full"
-          >
-            Clear all data
-          </button>
-        </div>
-      </section>
-    ),
-  };
+  // An old plan is not shown while there are no valid free hours.
+  const warnings = hoursPerDay === null ? [] : getWarnings(plan, upcoming);
 
-  // The Tab key follows the order of the parts, so it must match the screen.
-  // `main` is the left column and `side` is the right column. On a small screen
-  // there is one column, with `side` below `main`. The plan is long, so there
-  // it moves into `side`, below the calendar.
-  // Without subjects there is nothing to plan, so the subject form comes first.
-  const main = hasSubjects
-    ? ["today", "opportunities"]
-    : ["subjects", "opportunities"];
-  const side = hasSubjects
-    ? ["calendar", "subjects", "data"]
-    : ["calendar", "data"];
-  if (isWide) main.push("plan");
-  else side.splice(1, 0, "plan");
-
-  // The key lets React move a part without emptying its forms.
-  const showPart = (name, className = "") => (
-    <div key={name} className={`min-w-0 space-y-10 ${className}`}>
-      {parts[name]}
-    </div>
-  );
+  // The Tab key follows the order on the page. So the menu comes first at the
+  // top of a wide screen, and last at the bottom of a small one.
+  const menu = <Menu view={view} isWide={isWide} />;
 
   return (
-    <main
-      key={screenKey}
-      className="mx-auto w-full max-w-xl space-y-10 px-4 py-8 sm:py-12 lg:max-w-6xl"
-    >
-      <header>
-        <div className="flex items-center justify-between gap-2">
-          <h1
-            id="app-title"
-            tabIndex={-1}
-            className="text-3xl font-bold tracking-tight sm:text-4xl"
-          >
+    // "overflow-x-clip" hides the part of a view that slides in from the side.
+    <div className="flex-1 overflow-x-clip">
+      <main
+        key={screenKey}
+        className="mx-auto w-full max-w-xl space-y-8 px-4 pt-6 pb-32 lg:max-w-6xl lg:pb-12"
+      >
+        <header className="flex items-center justify-between gap-2">
+          <p className="text-2xl font-bold tracking-tight sm:text-3xl">
             {/* A normal link, for the reason in StartButtons.js. */}
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-            <a href="/">CanITake</a>
-          </h1>
+            <a id="app-title" href="/">
+              CanITake
+            </a>
+          </p>
+          {isWide && menu}
           <ThemeSwitch />
-        </div>
-        <p className="mt-2 text-lg">
-          Say yes to opportunities and still be ready for your exams.
-        </p>
-        <p
-          id="daily-quote"
-          className="mt-3 border-l-4 border-accent pl-3 text-soft"
-        >
-          {getQuote(today)}
-        </p>
-        {!hasSubjects ? (
-          <button
-            type="button"
-            onClick={tryExample}
-            className="button button-main mt-5 w-full lg:w-72"
+        </header>
+
+        {problem && (
+          <p
+            role="status"
+            className="rounded-xl border border-careful-line bg-careful-soft p-4 text-careful"
           >
-            Try an example
-          </button>
-        ) : (
-          <a
-            href="#can-i-take-this-on"
-            className="button button-main mt-5 w-full lg:w-72"
-          >
-            Can I take this on?
-          </a>
+            {PROBLEM_MESSAGES[problem]}
+          </p>
         )}
-      </header>
 
-      {problem && (
-        <p
-          role="status"
-          className="rounded-xl border border-careful-line bg-careful-soft p-4 text-careful"
-        >
-          {PROBLEM_MESSAGES[problem]}
-        </p>
-      )}
+        <View id="dashboard" openView={view}>
+          <div>
+            <h1 id="dashboard-title" tabIndex={-1} className="view-title">
+              Dashboard
+            </h1>
+            <p className="mt-1">
+              Say yes to opportunities and still be ready for your exams.
+            </p>
+            <p
+              id="daily-quote"
+              className="mt-3 border-l-4 border-accent pl-3 text-soft"
+            >
+              {getQuote(today)}
+            </p>
+          </div>
 
-      <SummaryCards data={data} today={today} />
+          <PlanWarnings warnings={warnings}>
+            <a href="#plan" className="link">
+              See my plan
+            </a>
+          </PlanWarnings>
 
-      {/* The last row takes the leftover space, so a long right column does not
-          make gaps in the left column. */}
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[auto_auto_1fr]">
-        {main.map((name) => showPart(name, "lg:col-start-1"))}
-        <div
-          key="side"
-          className="min-w-0 space-y-10 lg:col-start-2 lg:row-span-3 lg:row-start-1"
-        >
-          {side.map((name) => showPart(name))}
-        </div>
-      </div>
-    </main>
+          <SummaryCards data={data} today={today} />
+
+          <section>
+            <h2 id="today-work" tabIndex={-1} className="section-title">
+              Today’s work
+            </h2>
+            {!hasSubjects && (
+              <p className="text-soft">
+                <a href="#subjects" className="link">
+                  Add a subject
+                </a>{" "}
+                to see today’s work.
+              </p>
+            )}
+            {hasSubjects && hoursPerDay === null && (
+              <p className="text-soft">
+                Enter your{" "}
+                <a href="#subjects" className="link">
+                  free hours per day
+                </a>{" "}
+                to see today’s work.
+              </p>
+            )}
+            {hasSubjects && hoursPerDay !== null && (
+              <DayCard
+                key={today}
+                date={today}
+                data={data}
+                activities={activitiesToday}
+                today={today}
+                actions={dayActions}
+                isBlooming={bloomDate === today}
+                onBloomed={() => setBloomDate(null)}
+              />
+            )}
+          </section>
+
+          <Calendar
+            data={data}
+            today={today}
+            actions={dayActions}
+            bloomDate={bloomDate}
+            onBloomed={() => setBloomDate(null)}
+          />
+        </View>
+
+        <View id="check" openView={view}>
+          <OpportunitySection
+            data={data}
+            exampleOpportunity={exampleOpportunity}
+            onChange={(newOpportunities) =>
+              update({ opportunities: newOpportunities })
+            }
+          />
+        </View>
+
+        <View id="plan" openView={view}>
+          <h1 id="plan-title" tabIndex={-1} className="view-title">
+            My plan
+          </h1>
+          <section className="max-w-3xl">
+            <h2 className="section-title">Day by day</h2>
+            <PlanView
+              data={data}
+              today={today}
+              warnings={warnings}
+              revisionNotes={getRevisionNotes(plan, upcoming)}
+              actions={dayActions}
+            />
+          </section>
+        </View>
+
+        <View id="subjects" openView={view}>
+          <SubjectsView
+            data={data}
+            today={today}
+            onTryExample={tryExample}
+            onAddSubject={addSubject}
+            onDeleteSubject={deleteSubject}
+            onChangeHours={(hours) => update({ hoursPerDay: hours })}
+            onClearAll={clearAll}
+          />
+        </View>
+
+        {!isWide && menu}
+      </main>
+    </div>
   );
 }
