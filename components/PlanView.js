@@ -48,12 +48,9 @@ export default function PlanView({
   const getLabel = (day) =>
     (byDate[day.date] ?? []).map((activity) => activity.name).join(", ");
 
-  // Today always gets its own card, so it is never hidden in a closed group.
-  const getGroupLabel = (day) =>
-    day.date === today ? "today" : getLabel(day);
-
   const pastDays = plan.filter((day) => day.date < today);
-  const daysAhead = plan.filter((day) => day.date >= today);
+  // Today is not here, because it has its own place at the top of the page.
+  const daysAhead = plan.filter((day) => day.date > today);
 
   function showDay(day) {
     return (
@@ -107,12 +104,12 @@ export default function PlanView({
       )}
       {daysAhead.length === 0 && (
         <Message>
-          No days left to plan. Add a subject with a later exam date.
+          Nothing to plan after today. Add a subject with a later exam date.
         </Message>
       )}
 
       <ol className="space-y-3">
-        {groupFreeDays(daysAhead, getGroupLabel).map((group) => (
+        {groupFreeDays(daysAhead, getLabel).map((group) => (
           <li key={group[0].date}>
             {group.length === 1 ? (
               showDay(group[0])

@@ -7,6 +7,7 @@ import { formatDay, formatMonth } from "@/lib/format";
 import { addDays } from "@/lib/planner";
 import CalendarDay from "./CalendarDay";
 import { getToday } from "./SubjectForm";
+import UpcomingList from "./UpcomingList";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -36,12 +37,31 @@ function Mark({ name }) {
 const navButtonStyle =
   "h-11 rounded-lg border border-zinc-500 px-3 text-sm font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800";
 
+// The calendar, the details of the pressed day, and the "Upcoming" list.
 export default function Calendar({ data, today, actions }) {
   // The day that the keyboard is on. It also decides which month is shown.
   const [current, setCurrent] = useState(today);
   // The day whose details are shown, or null.
   const [selected, setSelected] = useState(null);
+  // What to say above the details after a change (see CalendarDay), or null.
+  const [message, setMessage] = useState(null);
   const marks = getMarksByDate(data);
+
+  function showDay(date, newMessage) {
+    setCurrent(date);
+    setSelected(date);
+    setMessage(newMessage);
+  }
+
+  // Goes to a date without opening it. In another month, the old details no
+  // longer belong to what the calendar shows, so close them.
+  function moveTo(date) {
+    setCurrent(date);
+    if (date.slice(0, 7) !== current.slice(0, 7)) {
+      setSelected(null);
+      setMessage(null);
+    }
+  }
 
   // Moves with the arrow keys, like in other calendars.
   function handleKeyDown(event) {
@@ -60,119 +80,128 @@ export default function Calendar({ data, today, actions }) {
 
     event.preventDefault(); // Stops the page from scrolling.
     const date = moves[event.key]();
-    flushSync(() => setCurrent(date));
+    flushSync(() => moveTo(date));
     document.getElementById(`cell-${date}`)?.focus();
   }
 
   function openDay(date) {
-    flushSync(() => {
-      setCurrent(date);
-      setSelected(date);
-    });
+    flushSync(() => showDay(date, null));
     // Go to the details, which can be below the screen on a phone.
     document.getElementById(`calendar-${date}`)?.focus();
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="calendar-month" aria-live="polite" className="font-semibold">
-          {formatMonth(current)}
-        </h3>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => setCurrent(addMonths(current, -1))}
-            aria-label="Previous month"
-            className={navButtonStyle}
-          >
-            ←
-          </button>
-          <button
-            type="button"
-            onClick={() => setCurrent(getToday())}
-            className={navButtonStyle}
-          >
-            Today
-          </button>
-          <button
-            type="button"
-            onClick={() => setCurrent(addMonths(current, 1))}
-            aria-label="Next month"
-            className={navButtonStyle}
-          >
-            →
-          </button>
-        </div>
-      </div>
+    <>
+      <section>
+        <h2 className="mb-4 text-xl font-semibold">Your calendar</h2>
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="calendar-month" aria-live="polite" className="font-semibold">
+              {formatMonth(current)}
+            </h3>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => moveTo(addMonths(current, -1))}
+                aria-label="Previous month"
+                className={navButtonStyle}
+              >
+                ←
+              </button>
+              <button
+                type="button"
+                onClick={() => openDay(getToday())}
+                className={navButtonStyle}
+              >
+                Today
+              </button>
+              <button
+                type="button"
+                onClick={() => moveTo(addMonths(current, 1))}
+                aria-label="Next month"
+                className={navButtonStyle}
+              >
+                →
+              </button>
+            </div>
+          </div>
 
-      <table
-        role="grid"
-        aria-labelledby="calendar-month"
-        onKeyDown={handleKeyDown}
-        className="w-full table-fixed border-separate border-spacing-0.5"
-      >
-        <thead>
-          <tr>
-            {WEEKDAYS.map((weekday) => (
-              <th key={weekday} scope="col" className="pb-1 text-xs font-medium">
-                {weekday}
-              </th>
+          <table
+            role="grid"
+            aria-labelledby="calendar-month"
+            onKeyDown={handleKeyDown}
+            className="w-full table-fixed border-separate border-spacing-0.5"
+          >
+            <thead>
+              <tr>
+                {WEEKDAYS.map((weekday) => (
+                  <th key={weekday} scope="col" className="pb-1 text-xs font-medium">
+                    {weekday}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {getMonthWeeks(current).map((week, index) => (
+                <tr key={index}>
+                  {week.map((date, place) =>
+                    date === null ? (
+                      <td key={place} />
+                    ) : (
+                      <td
+                        key={place}
+                        aria-selected={date === selected}
+                        className="p-0 align-top"
+                      >
+                        <CalendarCell
+                          date={date}
+                          marks={marks[date] ?? []}
+                          isToday={date === today}
+                          isSelected={date === selected}
+                          isCurrent={date === current}
+                          onOpen={() => openDay(date)}
+                        />
+                      </td>
+                    ),
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+            {Object.entries(MARKS).map(([name, { label }]) => (
+              <li key={name} className="flex items-center gap-1.5">
+                <Mark name={name} />
+                {label}
+              </li>
             ))}
-          </tr>
-        </thead>
-        <tbody>
-          {getMonthWeeks(current).map((week, index) => (
-            <tr key={index}>
-              {week.map((date, place) =>
-                date === null ? (
-                  <td key={place} />
-                ) : (
-                  <td
-                    key={place}
-                    aria-selected={date === selected}
-                    className="p-0 align-top"
-                  >
-                    <CalendarCell
-                      date={date}
-                      marks={marks[date] ?? []}
-                      isToday={date === today}
-                      isSelected={date === selected}
-                      isCurrent={date === current}
-                      onOpen={() => openDay(date)}
-                    />
-                  </td>
-                ),
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+          </ul>
 
-      <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-        {Object.entries(MARKS).map(([name, { label }]) => (
-          <li key={name} className="flex items-center gap-1.5">
-            <Mark name={name} />
-            {label}
-          </li>
-        ))}
-      </ul>
+          {selected ? (
+            // The key gives each day a fresh form.
+            <CalendarDay
+              key={selected}
+              date={selected}
+              data={data}
+              today={today}
+              actions={actions}
+              message={message}
+              onShowDay={showDay}
+            />
+          ) : (
+            <p className="text-zinc-600 dark:text-zinc-400">
+              Press a day to see its details
+            </p>
+          )}
+        </div>
+      </section>
 
-      {selected ? (
-        // The key gives each day a fresh form and message.
-        <CalendarDay
-          key={selected}
-          date={selected}
-          data={data}
-          today={today}
-          actions={actions}
-        />
-      ) : (
-        <p className="text-zinc-600 dark:text-zinc-400">
-          Press a day to see its details or add a personal event.
-        </p>
-      )}
-    </div>
+      <section>
+        <h2 className="mb-4 text-xl font-semibold">Upcoming</h2>
+        <UpcomingList data={data} today={today} onOpen={openDay} />
+      </section>
+    </>
   );
 }
 

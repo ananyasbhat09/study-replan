@@ -7,7 +7,7 @@ export default function Home() {
   return (
     <Suspense
       fallback={
-        <p className="mx-auto w-full max-w-xl px-4 py-8">
+        <p className="mx-auto w-full max-w-xl px-4 py-8 lg:max-w-6xl">
           Loading your plan…
         </p>
       }

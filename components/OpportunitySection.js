@@ -85,7 +85,7 @@ export default function OpportunitySection({
           />
         ) : (
           <p className="font-medium">
-            First add a subject and your free hours above.
+            First add a subject and your free hours per day.
           </p>
         )}
         {result && (

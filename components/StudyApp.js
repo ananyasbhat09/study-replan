@@ -4,7 +4,6 @@ import { use, useEffect, useState } from "react";
 import { browser, flushSync } from "react-dom";
 import {
   completeDay,
-  getHoursDone,
   missDate,
   resetDateHours,
   setDateHours,
@@ -13,15 +12,16 @@ import {
 } from "@/lib/days";
 import { addEvent, removeEvent } from "@/lib/events";
 import { makeExample } from "@/lib/example";
-import { formatDate, formatHours } from "@/lib/format";
-import { replanAll } from "@/lib/opportunity";
+import { getOpportunitiesByDate, replanAll } from "@/lib/opportunity";
 import { getRevisionNotes, getWarnings } from "@/lib/planner";
 import { clearData, emptyData, loadData, saveData } from "@/lib/storage";
 import Calendar from "./Calendar";
-import HoursForm from "./HoursForm";
+import DayCard from "./DayCard";
 import OpportunitySection from "./OpportunitySection";
 import PlanView from "./PlanView";
-import SubjectForm, { getToday } from "./SubjectForm";
+import { getToday } from "./SubjectForm";
+import SubjectSection from "./SubjectSection";
+import useIsWide from "./useIsWide";
 
 const PROBLEM_MESSAGES = {
   blocked:
@@ -44,7 +44,9 @@ export default function StudyApp() {
   const [screenKey, setScreenKey] = useState(0);
   // Fills the opportunity form after "Try an example". Otherwise null.
   const [exampleOpportunity, setExampleOpportunity] = useState(null);
-  const { subjects, hoursPerDay, opportunities, plan } = data;
+  const isWide = useIsWide();
+  const { subjects, hoursPerDay, opportunities, events, plan } = data;
+  const hasSubjects = subjects.length > 0;
 
   // A phone can keep the page open overnight. When the student comes back to
   // it, check which day it is.
@@ -74,11 +76,12 @@ export default function StudyApp() {
   }
 
   function tryExample() {
-    const { subject, hoursPerDay, opportunity } = makeExample(getToday());
+    const { subject, opportunity, ...example } = makeExample(getToday());
     flushSync(() => {
       update({
         subjects: [{ id: String(Date.now()), ...subject }],
-        hoursPerDay,
+        // Keep the free hours if the student already gave them.
+        hoursPerDay: hoursPerDay ?? example.hoursPerDay,
       });
       setExampleOpportunity(opportunity);
       setScreenKey(screenKey + 1);
@@ -106,11 +109,20 @@ export default function StudyApp() {
   function addSubject(subject) {
     // The time in milliseconds gives each subject its own id.
     const newSubject = { id: String(Date.now()), ...subject };
-    update({ subjects: [...subjects, newSubject] });
+    flushSync(() => update({ subjects: [...subjects, newSubject] }));
+    if (hasSubjects) return;
+
+    // After the first subject the page changes its order, so take the student
+    // to the next thing: the free hours, or today's work.
+    const next = hoursPerDay === null ? "free-hours" : "today-work";
+    document.getElementById(next)?.focus();
   }
 
   function deleteSubject(id) {
-    update({ subjects: subjects.filter((subject) => subject.id !== id) });
+    const others = subjects.filter((subject) => subject.id !== id);
+    flushSync(() => update({ subjects: others }));
+    // Without subjects, the form is at the top of the page again.
+    if (others.length === 0) document.getElementById("add-subject")?.focus();
   }
 
   // What the buttons on each day do. The rules are in lib/days.js and
@@ -129,19 +141,94 @@ export default function StudyApp() {
   // Warnings and notes only help while there is still time to study.
   const upcoming = subjects.filter((subject) => subject.examDate > today);
 
-  const isEmpty =
-    subjects.length === 0 &&
-    hoursPerDay === null &&
-    opportunities.length === 0 &&
-    data.events.length === 0 &&
-    data.missedDates.length === 0 &&
-    data.completedDates.length === 0 &&
-    Object.keys(data.hoursByDate).length === 0;
+  const activitiesToday =
+    getOpportunitiesByDate([...opportunities, ...events], subjects)[today] ?? [];
+
+  // The parts of the page. Their order is decided below.
+  const parts = {
+    today: (
+      <section>
+        <h2
+          id="today-work"
+          tabIndex={-1}
+          className="mb-4 scroll-mt-6 text-xl font-semibold"
+        >
+          Today’s work
+        </h2>
+        {hoursPerDay === null ? (
+          <p className="text-zinc-600 dark:text-zinc-400">
+            Enter your{" "}
+            <a
+              href="#free-hours"
+              className="font-medium text-blue-700 underline dark:text-blue-300"
+            >
+              free hours per day
+            </a>{" "}
+            to see today’s work.
+          </p>
+        ) : (
+          <DayCard
+            key={today}
+            date={today}
+            data={data}
+            activities={activitiesToday}
+            today={today}
+            actions={dayActions}
+          />
+        )}
+      </section>
+    ),
+    opportunities: (
+      <OpportunitySection
+        data={data}
+        exampleOpportunity={exampleOpportunity}
+        onChange={(newOpportunities) =>
+          update({ opportunities: newOpportunities })
+        }
+      />
+    ),
+    plan: (
+      <section>
+        <h2 className="mb-4 text-xl font-semibold">Your plan</h2>
+        <PlanView
+          data={data}
+          today={today}
+          warnings={getWarnings(plan, upcoming)}
+          revisionNotes={getRevisionNotes(plan, upcoming)}
+          actions={dayActions}
+        />
+      </section>
+    ),
+    subjects: (
+      <SubjectSection
+        data={data}
+        today={today}
+        onAddSubject={addSubject}
+        onDeleteSubject={deleteSubject}
+        onChangeHours={(hours) => update({ hoursPerDay: hours })}
+      />
+    ),
+    calendar: <Calendar data={data} today={today} actions={dayActions} />,
+  };
+
+  // Without subjects there is nothing to plan, so the form comes first.
+  const leftColumn = hasSubjects
+    ? ["today", "opportunities", "plan", "subjects"]
+    : ["subjects", "opportunities", "plan"];
+
+  // The Tab key follows this order, so it must match the screen. On a wide
+  // screen the calendar is the right column, so it comes after the whole left
+  // column. On a small screen it comes before the long plan.
+  const order = isWide
+    ? [...leftColumn, "calendar"]
+    : leftColumn.flatMap((name) =>
+        name === "plan" ? ["calendar", "plan"] : [name],
+      );
 
   return (
     <main
       key={screenKey}
-      className="mx-auto w-full max-w-xl space-y-10 px-4 py-8 sm:py-12"
+      className="mx-auto w-full max-w-xl space-y-10 px-4 py-8 sm:py-12 lg:max-w-6xl"
     >
       <header>
         <h1 id="app-title" tabIndex={-1} className="text-4xl font-bold">
@@ -150,18 +237,18 @@ export default function StudyApp() {
         <p className="mt-2 text-lg text-zinc-700 dark:text-zinc-300">
           Say yes to opportunities and still be ready for your exams.
         </p>
-        {isEmpty ? (
+        {!hasSubjects ? (
           <button
             type="button"
             onClick={tryExample}
-            className="mt-4 h-12 w-full rounded-lg border border-blue-700 px-4 font-medium text-blue-700 hover:bg-blue-50 dark:border-blue-400 dark:text-blue-300 dark:hover:bg-blue-950"
+            className="mt-4 h-12 w-full rounded-lg border border-blue-700 lg:w-72 px-4 font-medium text-blue-700 hover:bg-blue-50 dark:border-blue-400 dark:text-blue-300 dark:hover:bg-blue-950"
           >
             Try an example
           </button>
         ) : (
           <a
             href="#can-i-take-this-on"
-            className="mt-4 flex h-12 w-full items-center justify-center rounded-lg bg-blue-700 px-4 font-medium text-white hover:bg-blue-800"
+            className="mt-4 flex h-12 w-full items-center lg:w-72 justify-center rounded-lg bg-blue-700 px-4 font-medium text-white hover:bg-blue-800"
           >
             Can I take this on?
           </a>
@@ -177,79 +264,23 @@ export default function StudyApp() {
         </p>
       )}
 
-      <section>
-        <h2 className="mb-4 text-xl font-semibold">Add a subject</h2>
-        <SubjectForm onAddSubject={addSubject} />
-      </section>
-
-      <section>
-        <h2 className="mb-4 text-xl font-semibold">Your subjects</h2>
-        {subjects.length === 0 ? (
-          <p className="text-zinc-600 dark:text-zinc-400">
-            No subjects yet. Add your first one above.
-          </p>
-        ) : (
-          <ul className="space-y-3">
-            {subjects.map((subject) => (
-              <li
-                key={subject.id}
-                className="flex items-center justify-between gap-4 rounded-lg border border-zinc-300 p-4 dark:border-zinc-700"
-              >
-                <div className="min-w-0">
-                  <p className="font-medium wrap-break-word">{subject.name}</p>
-                  <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                    Exam: {formatDate(subject.examDate)}
-                  </p>
-                  <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                    {getHoursDone(data, today, subject.id)} of{" "}
-                    {formatHours(subject.hoursNeeded, "study")} done
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => deleteSubject(subject.id)}
-                  aria-label={`Delete ${subject.name}`}
-                  className="h-11 shrink-0 rounded-lg border border-red-700 px-3 text-sm font-medium text-red-700 hover:bg-red-50 dark:border-red-400 dark:text-red-400 dark:hover:bg-red-950"
-                >
-                  Delete
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section>
-        <h2 className="mb-4 text-xl font-semibold">Your free time</h2>
-        <HoursForm
-          startHours={hoursPerDay}
-          onChangeHours={(hours) => update({ hoursPerDay: hours })}
-        />
-      </section>
-
-      <OpportunitySection
-        data={data}
-        exampleOpportunity={exampleOpportunity}
-        onChange={(newOpportunities) =>
-          update({ opportunities: newOpportunities })
-        }
-      />
-
-      <section>
-        <h2 className="mb-4 text-xl font-semibold">Your calendar</h2>
-        <Calendar data={data} today={today} actions={dayActions} />
-      </section>
-
-      <section>
-        <h2 className="mb-4 text-xl font-semibold">Your plan</h2>
-        <PlanView
-          data={data}
-          today={today}
-          warnings={getWarnings(plan, upcoming)}
-          revisionNotes={getRevisionNotes(plan, upcoming)}
-          actions={dayActions}
-        />
-      </section>
+      {/* The last row takes the leftover space, so a long calendar does not
+          make gaps in the left column. */}
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[auto_auto_auto_1fr]">
+        {/* The keys let React move the parts without emptying the forms. */}
+        {order.map((name) => (
+          <div
+            key={name}
+            className={`min-w-0 space-y-10 ${
+              name === "calendar"
+                ? "lg:col-start-2 lg:row-span-4 lg:row-start-1"
+                : "lg:col-start-1"
+            }`}
+          >
+            {parts[name]}
+          </div>
+        ))}
+      </div>
 
       <section>
         <h2 className="mb-4 text-xl font-semibold">Your data</h2>
@@ -259,7 +290,7 @@ export default function StudyApp() {
         <button
           type="button"
           onClick={clearAll}
-          className="h-12 w-full rounded-lg border border-red-700 px-4 font-medium text-red-700 hover:bg-red-50 dark:border-red-400 dark:text-red-400 dark:hover:bg-red-950"
+          className="h-12 w-full rounded-lg border border-red-700 lg:w-72 px-4 font-medium text-red-700 hover:bg-red-50 dark:border-red-400 dark:text-red-400 dark:hover:bg-red-950"
         >
           Clear all data
         </button>

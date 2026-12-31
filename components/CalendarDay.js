@@ -3,24 +3,24 @@
 import { useState } from "react";
 import { flushSync } from "react-dom";
 import { getEventReport } from "@/lib/events";
-import { formatLoss } from "@/lib/format";
-import {
-  getClashesOn,
-  getOpportunitiesByDate,
-} from "@/lib/opportunity";
+import { formatLoss, formatRangeWithYear } from "@/lib/format";
+import { getClashesOn, getOpportunitiesByDate } from "@/lib/opportunity";
 import ClashWarnings from "./ClashWarnings";
 import DayCard from "./DayCard";
 import EventForm from "./EventForm";
 import { getToday } from "./SubjectForm";
 
 // Says what adding an event changed. `report` comes from getEventReport.
-function EventMessage({ name, report }) {
+function EventMessage({ event, report }) {
   const { changedDays, losses } = report;
   const days = changedDays === 1 ? "1 day" : `${changedDays} days`;
 
   return (
     <>
-      <p className="font-medium wrap-break-word">{name} is added.</p>
+      <p className="font-medium wrap-break-word">
+        {event.name} is added for{" "}
+        {formatRangeWithYear(event.startDate, event.endDate)}.
+      </p>
       <p>
         {changedDays === 0
           ? "Your study plan did not need to change."
@@ -46,10 +46,17 @@ function EventMessage({ name, report }) {
 }
 
 // The details of the day that was pressed in the calendar.
-export default function CalendarDay({ date, data, today, actions }) {
+// `message` is what to show after a change: null, { event, report } or
+// { removed }. onShowDay(date, message) opens a day with a message above it.
+export default function CalendarDay({
+  date,
+  data,
+  today,
+  actions,
+  message,
+  onShowDay,
+}) {
   const [isAdding, setIsAdding] = useState(false);
-  // What to show after a change: null, { event, report } or { removed }.
-  const [message, setMessage] = useState(null);
 
   const { subjects } = data;
   const allActivities = [...data.opportunities, ...data.events];
@@ -69,7 +76,7 @@ export default function CalendarDay({ date, data, today, actions }) {
   function openForm() {
     flushSync(() => {
       setIsAdding(true);
-      setMessage(null);
+      onShowDay(date, null);
     });
     document.getElementById("event-name")?.focus();
   }
@@ -84,7 +91,8 @@ export default function CalendarDay({ date, data, today, actions }) {
     flushSync(() => {
       actions.addEvent(event);
       setIsAdding(false);
-      setMessage({ event, report });
+      // The event may start on another day, so open its first day.
+      onShowDay(event.startDate, { event, report });
     });
     document.getElementById("event-message")?.focus();
   }
@@ -92,7 +100,7 @@ export default function CalendarDay({ date, data, today, actions }) {
   function remove(event) {
     flushSync(() => {
       actions.removeEvent(event.id);
-      setMessage({ removed: event.name });
+      onShowDay(date, { removed: event });
     });
     document.getElementById("event-message")?.focus();
   }
@@ -111,10 +119,15 @@ export default function CalendarDay({ date, data, today, actions }) {
         >
           {message.removed ? (
             <p className="wrap-break-word">
-              {message.removed} is removed. Your plan is up to date.
+              {message.removed.name} is removed from{" "}
+              {formatRangeWithYear(
+                message.removed.startDate,
+                message.removed.endDate,
+              )}
+              . Your plan is up to date.
             </p>
           ) : (
-            <EventMessage name={message.event.name} report={message.report} />
+            <EventMessage event={message.event} report={message.report} />
           )}
         </div>
       )}
@@ -126,6 +139,8 @@ export default function CalendarDay({ date, data, today, actions }) {
         today={today}
         actions={actions}
         idStart="calendar"
+        // Today's work is already at the top of the page.
+        hideStudy={date === today && subjects.length > 0}
         onRemoveEvent={remove}
       />
 
