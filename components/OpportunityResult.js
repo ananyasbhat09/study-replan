@@ -1,5 +1,6 @@
-import { formatDate, formatHours, formatLoss } from "@/lib/format";
+import { formatHours, formatLoss } from "@/lib/format";
 import { getStudyHours, MAX_EXTRA_HOURS } from "@/lib/opportunity";
+import ClashWarnings from "./ClashWarnings";
 
 const buttonStyle =
   "min-h-12 w-full rounded-lg border border-zinc-500 px-4 py-2 font-medium hover:bg-zinc-100 dark:border-zinc-500 dark:hover:bg-zinc-800";
@@ -11,7 +12,7 @@ function getMessage(status, suggestions) {
   if (status === "exam-clash") {
     return {
       heading: "Check your exam day first",
-      reason: "This falls on the same day as an exam:",
+      reason: "This falls on the same day as an exam.",
     };
   }
   if (status === "needs-changes" && suggestions.nothingWorks) {
@@ -50,6 +51,8 @@ export default function OpportunityResult({
 }) {
   const { status, clashes, changes, suggestions } = result;
   const { heading, reason } = getMessage(status, suggestions);
+  // "Go for it!" would be wrong if the student is already busy on these days.
+  const isOverlapping = clashes.times.length > 0 && status !== "exam-clash";
   const losses = changes.filter(
     (change) => change.extraHoursShort > 0 || change.revisionHoursLost > 0,
   );
@@ -67,7 +70,7 @@ export default function OpportunityResult({
           tabIndex={-1}
           className="text-lg font-semibold"
         >
-          {heading}
+          {isOverlapping ? "You already have plans on these days" : heading}
         </h3>
         <p className="text-sm wrap-break-word text-zinc-600 dark:text-zinc-400">
           {opportunity.name}
@@ -75,15 +78,7 @@ export default function OpportunityResult({
       </div>
 
       <p>{reason}</p>
-      {clashes.length > 0 && (
-        <ul className="list-disc space-y-1 pl-5 font-medium">
-          {clashes.map((clash) => (
-            <li key={clash.subjectId} className="wrap-break-word">
-              {clash.name} exam on {formatDate(clash.examDate)}
-            </li>
-          ))}
-        </ul>
-      )}
+      <ClashWarnings clashes={clashes} />
       {losses.length > 0 && (
         <ul className="list-disc space-y-1 pl-5">
           {losses.map((change) => (
@@ -139,7 +134,9 @@ export default function OpportunityResult({
           onClick={() => onAccept({})}
           className={status === "fits" ? mainButtonStyle : buttonStyle}
         >
-          {status === "fits" ? "Accept" : "Accept it as it is"}
+          {status === "fits" && !isOverlapping
+            ? "Accept"
+            : "Accept it as it is"}
         </button>
         <button type="button" onClick={onCancel} className={buttonStyle}>
           Cancel

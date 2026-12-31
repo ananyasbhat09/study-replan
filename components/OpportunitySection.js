@@ -111,8 +111,7 @@ export default function OpportunitySection({
           Your opportunities
         </h2>
         <OpportunityList
-          opportunities={opportunities}
-          subjects={subjects}
+          data={data}
           onRemove={remove}
         />
       </section>

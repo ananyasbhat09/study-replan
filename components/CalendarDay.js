@@ -3,8 +3,12 @@
 import { useState } from "react";
 import { flushSync } from "react-dom";
 import { getEventReport } from "@/lib/events";
-import { formatDate, formatLoss } from "@/lib/format";
-import { getExamClashes, getOpportunitiesByDate } from "@/lib/opportunity";
+import { formatLoss } from "@/lib/format";
+import {
+  getClashesOn,
+  getOpportunitiesByDate,
+} from "@/lib/opportunity";
+import ClashWarnings from "./ClashWarnings";
 import DayCard from "./DayCard";
 import EventForm from "./EventForm";
 import { getToday } from "./SubjectForm";
@@ -44,19 +48,22 @@ function EventMessage({ name, report }) {
 // The details of the day that was pressed in the calendar.
 export default function CalendarDay({ date, data, today, actions }) {
   const [isAdding, setIsAdding] = useState(false);
-  // What to show after a change: null, { name, report } or { removed }.
+  // What to show after a change: null, { event, report } or { removed }.
   const [message, setMessage] = useState(null);
 
-  const getActivities = (list) =>
-    getOpportunitiesByDate(list, data.subjects)[date] ?? [];
-  const events = getActivities(data.events);
-  const opportunities = getActivities(data.opportunities);
+  const { subjects } = data;
+  const allActivities = [...data.opportunities, ...data.events];
+  const activities = getOpportunitiesByDate(allActivities, subjects)[date] ?? [];
 
-  // Exams during the events on this day, each listed once.
-  const clashes = new Map(
-    events
-      .flatMap((event) => getExamClashes(event, data.subjects, today))
-      .map((clash) => [clash.subjectId, clash]),
+  // Worked out from the saved data each time, so a warning stays until the
+  // clash is gone. Right after adding an event, show all of its clashes, also
+  // the ones on its other days.
+  const clashes = getClashesOn(
+    date,
+    allActivities,
+    subjects,
+    today,
+    message?.event?.id,
   );
 
   function openForm() {
@@ -77,7 +84,7 @@ export default function CalendarDay({ date, data, today, actions }) {
     flushSync(() => {
       actions.addEvent(event);
       setIsAdding(false);
-      setMessage({ name: event.name, report });
+      setMessage({ event, report });
     });
     document.getElementById("event-message")?.focus();
   }
@@ -92,19 +99,9 @@ export default function CalendarDay({ date, data, today, actions }) {
 
   return (
     <div className="space-y-4">
-      {clashes.size > 0 && (
-        <ul
-          role="alert"
-          className="space-y-1 rounded-lg border border-red-700 bg-red-50 p-4 font-medium text-red-800 dark:border-red-400 dark:bg-red-950 dark:text-red-200"
-        >
-          {[...clashes.values()].map((clash) => (
-            <li key={clash.subjectId} className="wrap-break-word">
-              Careful: your {clash.name} exam is on {formatDate(clash.examDate)},
-              during a personal event.
-            </li>
-          ))}
-        </ul>
-      )}
+      <div role="alert" className="empty:hidden">
+        <ClashWarnings clashes={clashes} />
+      </div>
 
       {message && (
         <div
@@ -117,7 +114,7 @@ export default function CalendarDay({ date, data, today, actions }) {
               {message.removed} is removed. Your plan is up to date.
             </p>
           ) : (
-            <EventMessage name={message.name} report={message.report} />
+            <EventMessage name={message.event.name} report={message.report} />
           )}
         </div>
       )}
@@ -125,7 +122,7 @@ export default function CalendarDay({ date, data, today, actions }) {
       <DayCard
         date={date}
         data={data}
-        activities={[...opportunities, ...events]}
+        activities={activities}
         today={today}
         actions={actions}
         idStart="calendar"
