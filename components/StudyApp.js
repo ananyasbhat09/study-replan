@@ -2,6 +2,7 @@
 
 import { use, useEffect, useState } from "react";
 import { browser, flushSync } from "react-dom";
+import { addColours } from "@/lib/colours";
 import {
   completeDay,
   missDate,
@@ -22,6 +23,7 @@ import OpportunitySection from "./OpportunitySection";
 import PlanView from "./PlanView";
 import { getToday } from "./SubjectForm";
 import SubjectSection from "./SubjectSection";
+import SummaryCards from "./SummaryCards";
 import ThemeSwitch from "./ThemeSwitch";
 import useMediaQuery, { WIDE_SCREEN } from "./useMediaQuery";
 
@@ -39,13 +41,19 @@ export default function StudyApp() {
 
   // Reads the saved data once, when the app opens.
   const [loaded] = useState(loadData);
-  const [data, setData] = useState(loaded.data);
+  // Subjects from an older version of the app have no colour yet.
+  const [data, setData] = useState(() => ({
+    ...loaded.data,
+    subjects: addColours(loaded.data.subjects),
+  }));
   const [problem, setProblem] = useState(loaded.problem);
   const [today, setToday] = useState(getToday);
   // Changing this key starts the whole screen again, with empty boxes.
   const [screenKey, setScreenKey] = useState(0);
   // Fills the opportunity form after "Try an example". Otherwise null.
   const [exampleOpportunity, setExampleOpportunity] = useState(null);
+  // The day that was just completed, while its flower opens. Otherwise null.
+  const [bloomDate, setBloomDate] = useState(null);
   const isWide = useMediaQuery(WIDE_SCREEN);
   const { subjects, hoursPerDay, opportunities, events, plan } = data;
   const hasSubjects = subjects.length > 0;
@@ -64,6 +72,7 @@ export default function StudyApp() {
   // Days before today stay the same, and so does today once it is completed.
   function update(changes) {
     const newData = { ...data, ...changes };
+    newData.subjects = addColours(newData.subjects);
     // Without valid free hours we keep the old plan, but don't show it.
     if (newData.hoursPerDay !== null) {
       newData.plan = replanAll(newData, getToday());
@@ -89,7 +98,9 @@ export default function StudyApp() {
       setScreenKey(screenKey + 1);
     });
     // Go to the filled form, so the student can press the button.
-    document.getElementById("can-i-take-this-on")?.focus();
+    const heading = document.getElementById("can-i-take-this-on");
+    heading?.focus();
+    heading?.scrollIntoView();
   }
 
   function clearAll() {
@@ -132,8 +143,14 @@ export default function StudyApp() {
   const dayActions = {
     miss: (date) => update(missDate(data, date)),
     undoMiss: (date) => update(undoMissed(data, date)),
-    complete: (date) => update(completeDay(data, date)),
-    undoComplete: (date) => update(undoCompleted(data, date)),
+    complete: (date) => {
+      update(completeDay(data, date));
+      setBloomDate(date);
+    },
+    undoComplete: (date) => {
+      update(undoCompleted(data, date));
+      setBloomDate(null);
+    },
     setHours: (date, hours) => update(setDateHours(data, date, hours)),
     resetHours: (date) => update(resetDateHours(data, date)),
     addEvent: (event) => update(addEvent(data, event)),
@@ -176,6 +193,8 @@ export default function StudyApp() {
             activities={activitiesToday}
             today={today}
             actions={dayActions}
+            isBlooming={bloomDate === today}
+            onBloomed={() => setBloomDate(null)}
           />
         )}
       </section>
@@ -210,7 +229,15 @@ export default function StudyApp() {
         onChangeHours={(hours) => update({ hoursPerDay: hours })}
       />
     ),
-    calendar: <Calendar data={data} today={today} actions={dayActions} />,
+    calendar: (
+      <Calendar
+        data={data}
+        today={today}
+        actions={dayActions}
+        bloomDate={bloomDate}
+        onBloomed={() => setBloomDate(null)}
+      />
+    ),
     data: (
       <section>
         <h2 className="section-title">Your data</h2>
@@ -302,6 +329,8 @@ export default function StudyApp() {
           {PROBLEM_MESSAGES[problem]}
         </p>
       )}
+
+      <SummaryCards data={data} today={today} />
 
       {/* The last row takes the leftover space, so a long right column does not
           make gaps in the left column. */}

@@ -8,21 +8,21 @@
   color-scheme: light dark;
 
   /* The page, the cards on it, and the boxes to type in. */
-  --page: light-dark(#f7f6f2, #0f1730);
-  --surface: light-dark(#fffefc, #18223f);
-  --field: light-dark(#ffffff, #111a33);
+  --page: light-dark(#faf7fd, #14122b);
+  --surface: light-dark(#fffdff, #201d3f);
+  --field: light-dark(#ffffff, #17152f);
 
   /* Text, softer text, card borders, and borders of boxes and buttons. */
-  --ink: light-dark(#1f2540, #dfe4f3);
-  --soft: light-dark(#555c77, #a9b3cc);
-  --line: light-dark(#dddee7, #2d3961);
-  --control: light-dark(#7a819a, #7a86ab);
+  --ink: light-dark(#2a2145, #e9e4f7);
+  --soft: light-dark(#5e5676, #b8b0d0);
+  --line: light-dark(#e4ddf0, #3a3466);
+  --control: light-dark(#857b9d, #8d83b5);
 
   /* The accent: buttons, its text on a normal background, a pale version. */
-  --accent: #4d5fe8;
-  --accent-hover: #3f4fd0;
-  --accent-ink: light-dark(#3c4bc9, #b3beff);
-  --accent-soft: light-dark(#ebedff, #222d5a);
+  --accent: #7c4fe0;
+  --accent-hover: #6a3fcc;
+  --accent-ink: light-dark(#5f35bf, #cdb8ff);
+  --accent-soft: light-dark(#f0e9ff, #33265f);
 
   /* Meanings: good, bad and careful. */
   --good: light-dark(#1b6b3a, #8fd9ae);
@@ -36,16 +36,29 @@
   --careful-line: light-dark(#b47a1f, #c99a4a);
 
   /* The small labels of opportunities and personal events. */
-  --opportunity: light-dark(#6a31b0, #d7bdfc);
-  --opportunity-soft: light-dark(#f1e8fd, #37265c);
+  --opportunity: light-dark(#24509c, #b3cdfb);
+  --opportunity-soft: light-dark(#e3ecfc, #1f3358);
   --event: light-dark(#12635f, #93dcd6);
   --event-soft: light-dark(#def3f1, #143c42);
 
+  /* The calendar card, its drifting petals, and its days. The days let a
+     little of the colour behind them through. */
+  --garden-from: light-dark(#eadfff, #35276b);
+  --garden-to: light-dark(#d8c6fd, #221c4c);
+  --petal: light-dark(#fff3fb, #4c3d86);
+  --day: light-dark(rgb(255 253 255 / 0.78), rgb(26 23 53 / 0.7));
+
+  /* The drawings: exams, stems and resting leaves. */
+  --gold: light-dark(#f2b620, #ffd257);
+  --gold-line: light-dark(#8f5e00, #a87a12);
+  --stem: light-dark(#3f8a3f, #85c986);
+  --leaf: light-dark(#a0652a, #d9ab6e);
+
   /* The background pattern, the shadows and the keyboard outline. */
-  --glow: light-dark(#e7e9fb, #1a2550);
-  --grid: light-dark(#eeedee, #141d39);
-  --shadow: light-dark(rgb(31 37 64 / 0.08), rgb(3 7 20 / 0.4));
-  --focus: light-dark(#1f2a86, #ffffff);
+  --glow: light-dark(#ece2fd, #2a2055);
+  --grid: light-dark(#f2edf8, #1a1735);
+  --shadow: light-dark(rgb(42 33 69 / 0.08), rgb(6 4 20 / 0.4));
+  --focus: light-dark(#3a1a8c, #ffffff);
 }
 
 [data-theme="light"] {
@@ -54,6 +67,37 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
+}
+
+/* The colour of each subject, and a pale version for cards. The names are the
+   same as in lib/colours.js. */
+.subject-none {
+  --subject: light-dark(#7c4fe0, #b79bff);
+  --subject-soft: var(--accent-soft);
+}
+.subject-rose {
+  --subject: light-dark(#d6366f, #ff8fb4);
+  --subject-soft: light-dark(#fde6ee, #4a2036);
+}
+.subject-sky {
+  --subject: light-dark(#1d7fc4, #82c8fb);
+  --subject-soft: light-dark(#e0f1fd, #1b3853);
+}
+.subject-peach {
+  --subject: light-dark(#cc5a1d, #ffab7a);
+  --subject-soft: light-dark(#fdeadd, #47291d);
+}
+.subject-mint {
+  --subject: light-dark(#0f8a74, #6fdcc2);
+  --subject-soft: light-dark(#d9f5ec, #17403a);
+}
+.subject-plum {
+  --subject: light-dark(#a13cb8, #e59cf7);
+  --subject-soft: light-dark(#f9e6fb, #481f4f);
+}
+.subject-lime {
+  --subject: light-dark(#5d8a12, #b5dc6a);
+  --subject-soft: light-dark(#eef6d8, #2d3a1a);
 }
 
 /* Gives each colour its Tailwind classes, such as bg-page and text-soft. */
@@ -131,6 +175,41 @@ body::before {
     box-shadow:
       0 1px 2px var(--shadow),
       0 4px 12px var(--shadow);
+  }
+
+  /* A box or card in the colour of a subject. It also needs a class like
+     subject-rose. */
+  .subject-card {
+    background: var(--subject-soft);
+    border-left: 5px solid var(--subject);
+  }
+
+  .garden {
+    position: relative;
+    overflow: hidden;
+    background: var(--garden-from)
+      linear-gradient(160deg, var(--garden-from), var(--garden-to));
+  }
+
+  .garden .button-plain {
+    border-color: var(--accent-ink);
+  }
+
+  /* Behind everything else in the calendar card. */
+  .petals {
+    position: absolute;
+    inset: 0;
+    container-type: size;
+    pointer-events: none;
+
+    span {
+      position: absolute;
+      width: 1.1rem;
+      height: 0.8rem;
+      border-radius: 100% 0;
+      background: var(--petal);
+      transform: rotate(25deg);
+    }
   }
 
   .link {
@@ -217,6 +296,37 @@ body::before {
     transition:
       background-color 150ms,
       border-color 150ms;
+  }
+
+  /* From above the calendar card to below it, and then again. */
+  .petals span {
+    animation: drift var(--seconds) linear infinite;
+    animation-delay: calc(var(--top) * var(--seconds) / -100);
+  }
+
+  @keyframes drift {
+    from {
+      transform: translate(0, calc((-10 - var(--top)) * 1cqh)) rotate(0deg);
+    }
+    50% {
+      transform: translate(1.5rem, calc((50 - var(--top)) * 1cqh)) rotate(120deg);
+    }
+    to {
+      transform: translate(0, calc((110 - var(--top)) * 1cqh)) rotate(240deg);
+    }
+  }
+
+  /* Plays once, right after "I completed this". */
+  .bloom {
+    transform-origin: 12px 12px;
+    animation: bloom 900ms ease-out;
+  }
+
+  @keyframes bloom {
+    from {
+      opacity: 0;
+      transform: scale(0.1) rotate(-120deg);
+    }
   }
 
   .appear {

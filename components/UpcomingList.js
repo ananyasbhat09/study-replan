@@ -1,3 +1,4 @@
+import { getColour } from "@/lib/colours";
 import { formatDaysAway, formatRange } from "@/lib/format";
 import { OPPORTUNITY_TYPES } from "@/lib/opportunity";
 import { getUpcoming } from "@/lib/upcoming";
@@ -5,7 +6,7 @@ import { getUpcoming } from "@/lib/upcoming";
 // The label for each type. All opportunities share one colour.
 const LABELS = { exam: "Exam", personal: "Personal event", ...OPPORTUNITY_TYPES };
 const LABEL_COLOURS = {
-  exam: "bg-bad-soft text-bad",
+  exam: "bg-surface text-bad",
   personal: "bg-event-soft text-event",
 };
 const OPPORTUNITY_COLOUR =
@@ -28,7 +29,11 @@ export default function UpcomingList({ data, today, onOpen }) {
           <button
             type="button"
             onClick={() => onOpen(item.date)}
-            className="card flex w-full items-center justify-between gap-4 p-3 text-left hover:border-accent"
+            className={`card flex w-full items-center justify-between gap-4 p-3 text-left hover:border-accent ${
+              item.type === "exam"
+                ? `subject-${getColour(data.subjects, item.id)} subject-card`
+                : ""
+            }`}
           >
             <span className="min-w-0 wrap-break-word">
               <span className="font-medium">{item.name}</span>{" "}

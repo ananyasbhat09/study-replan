@@ -61,7 +61,7 @@ export default function OpportunitySection({
     <>
       {/* The most noticeable part: the only card with a coloured top. */}
       <section className="card border-2 border-accent p-0 shadow-xl">
-        <div className="rounded-t-[0.85rem] bg-accent px-4 py-5 text-white sm:px-6">
+        <div className="rounded-t-[0.85rem] bg-linear-to-r from-accent to-accent-hover px-4 py-5 text-white sm:px-6">
           <h2
             id="can-i-take-this-on"
             tabIndex={-1}

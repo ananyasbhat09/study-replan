@@ -37,7 +37,7 @@ export default function SubjectSection({
             {subjects.map((subject) => (
               <li
                 key={subject.id}
-                className="card flex items-center justify-between gap-4"
+                className={`card subject-${subject.colour} subject-card flex items-center justify-between gap-4`}
               >
                 <div className="min-w-0">
                   <p className="font-medium wrap-break-word">{subject.name}</p>

@@ -4,32 +4,41 @@ import { useState } from "react";
 import { flushSync } from "react-dom";
 import { addMonths, getMarksByDate, getMonthWeeks, getWeekday } from "@/lib/calendar";
 import { formatDay, formatMonth } from "@/lib/format";
+import { getGarden } from "@/lib/garden";
 import { addDays } from "@/lib/planner";
 import CalendarDay from "./CalendarDay";
+import { DriftingPetals, Plant, Star } from "./Garden";
 import { getToday } from "./SubjectForm";
 import UpcomingList from "./UpcomingList";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-// The letter, colour and word for each mark. The letter means that nobody has
-// to rely on the colour.
-const MARKS = {
-  exam: { letter: "E", label: "Exam", colour: "bg-red-700" },
-  missed: { letter: "✕", label: "Missed", colour: "bg-amber-800" },
-  completed: { letter: "✓", label: "Completed", colour: "bg-green-700" },
-  study: { letter: "S", label: "Study", colour: "bg-slate-600" },
-  revision: { letter: "R", label: "Revision", colour: "bg-accent" },
-  opportunity: { letter: "O", label: "Opportunity", colour: "bg-purple-700" },
-  event: { letter: "P", label: "Personal event", colour: "bg-teal-700" },
+// The word for each mark, for screen readers.
+const WORDS = {
+  exam: "Exam",
+  missed: "Missed",
+  completed: "Completed",
+  study: "Study",
+  revision: "Revision",
+  opportunity: "Opportunity",
+  event: "Personal event",
+};
+
+// The marks with a letter. The letter means that nobody has to rely on the
+// colour. The other marks are drawings (see Garden.js).
+const LETTERS = {
+  revision: { letter: "R", colour: "bg-accent" },
+  opportunity: { letter: "O", colour: "bg-blue-700" },
+  event: { letter: "P", colour: "bg-teal-700" },
 };
 
 function Mark({ name }) {
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex size-4 items-center justify-center rounded-sm text-[11px] leading-none font-bold text-white ${MARKS[name].colour}`}
+      className={`inline-flex size-4 items-center justify-center rounded-sm text-[11px] leading-none font-bold text-white ${LETTERS[name].colour}`}
     >
-      {MARKS[name].letter}
+      {LETTERS[name].letter}
     </span>
   );
 }
@@ -37,8 +46,24 @@ function Mark({ name }) {
 const navButtonStyle =
   "button button-plain button-small";
 
+function KeyItem({ label, children }) {
+  return (
+    <li className="flex items-center gap-1.5">
+      {children}
+      {label}
+    </li>
+  );
+}
+
 // The calendar, the details of the pressed day, and the "Upcoming" list.
-export default function Calendar({ data, today, actions }) {
+// `bloomDate` is the day whose flower is opening now, or null.
+export default function Calendar({
+  data,
+  today,
+  actions,
+  bloomDate,
+  onBloomed,
+}) {
   // The day that the keyboard is on. It also decides which month is shown.
   const [current, setCurrent] = useState(today);
   // The day whose details are shown, or null.
@@ -46,6 +71,7 @@ export default function Calendar({ data, today, actions }) {
   // What to say above the details after a change (see CalendarDay), or null.
   const [message, setMessage] = useState(null);
   const marks = getMarksByDate(data);
+  const garden = getGarden(data);
 
   function showDay(date, newMessage) {
     setCurrent(date);
@@ -95,89 +121,107 @@ export default function Calendar({ data, today, actions }) {
       <section>
         <h2 className="section-title">Your calendar</h2>
         <div className="space-y-4">
-          <div className="card space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 id="calendar-month" aria-live="polite" className="text-lg font-semibold">
-                {formatMonth(current)}
-              </h3>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => moveTo(addMonths(current, -1))}
-                  aria-label="Previous month"
-                  className={navButtonStyle}
-                >
-                  ←
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openDay(getToday())}
-                  className={navButtonStyle}
-                >
-                  Today
-                </button>
-                <button
-                  type="button"
-                  onClick={() => moveTo(addMonths(current, 1))}
-                  aria-label="Next month"
-                  className={navButtonStyle}
-                >
-                  →
-                </button>
+          <div className="card garden">
+            <DriftingPetals />
+            {/* "relative" keeps all of this in front of the petals. */}
+            <div className="relative space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 id="calendar-month" aria-live="polite" className="text-lg font-semibold">
+                  {formatMonth(current)}
+                </h3>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => moveTo(addMonths(current, -1))}
+                    aria-label="Previous month"
+                    className={navButtonStyle}
+                  >
+                    ←
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openDay(getToday())}
+                    className={navButtonStyle}
+                  >
+                    Today
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => moveTo(addMonths(current, 1))}
+                    aria-label="Next month"
+                    className={navButtonStyle}
+                  >
+                    →
+                  </button>
+                </div>
               </div>
-            </div>
 
-            <table
-              role="grid"
-              aria-labelledby="calendar-month"
-              onKeyDown={handleKeyDown}
-              className="w-full table-fixed border-separate border-spacing-0.5"
-            >
-              <thead>
-                <tr>
-                  {WEEKDAYS.map((weekday) => (
-                    <th key={weekday} scope="col" className="pb-1 text-xs font-medium">
-                      {weekday}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {getMonthWeeks(current).map((week, index) => (
-                  <tr key={index}>
-                    {week.map((date, place) =>
-                      date === null ? (
-                        <td key={place} />
-                      ) : (
-                        <td
-                          key={place}
-                          aria-selected={date === selected}
-                          className="p-0 align-top"
-                        >
-                          <CalendarCell
-                            date={date}
-                            marks={marks[date] ?? []}
-                            isToday={date === today}
-                            isSelected={date === selected}
-                            isCurrent={date === current}
-                            onOpen={() => openDay(date)}
-                          />
-                        </td>
-                      ),
-                    )}
+              <table
+                role="grid"
+                aria-labelledby="calendar-month"
+                onKeyDown={handleKeyDown}
+                className="w-full table-fixed border-separate border-spacing-0.5"
+              >
+                <thead>
+                  <tr>
+                    {WEEKDAYS.map((weekday) => (
+                      <th key={weekday} scope="col" className="pb-1 text-xs font-medium">
+                        {weekday}
+                      </th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {getMonthWeeks(current).map((week, index) => (
+                    <tr key={index}>
+                      {week.map((date, place) =>
+                        date === null ? (
+                          <td key={place} />
+                        ) : (
+                          <td
+                            key={place}
+                            aria-selected={date === selected}
+                            className="p-0 align-top"
+                          >
+                            <CalendarCell
+                              date={date}
+                              marks={marks[date] ?? []}
+                              garden={garden[date]}
+                              isBlooming={date === bloomDate}
+                              onBloomed={onBloomed}
+                              isToday={date === today}
+                              isSelected={date === selected}
+                              isCurrent={date === current}
+                              onOpen={() => openDay(date)}
+                            />
+                          </td>
+                        ),
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
 
-            <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-              {Object.entries(MARKS).map(([name, { label }]) => (
-                <li key={name} className="flex items-center gap-1.5">
-                  <Mark name={name} />
-                  {label}
-                </li>
-              ))}
-            </ul>
+              <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+                <KeyItem label="Planned work">
+                  <Plant plant="bud" />
+                </KeyItem>
+                <KeyItem label="Completed">
+                  <Plant plant="flower" />
+                </KeyItem>
+                <KeyItem label="Missed">
+                  <Plant plant="leaf" />
+                </KeyItem>
+                <KeyItem label="Exam">
+                  <Star />
+                </KeyItem>
+                {Object.keys(LETTERS).map((name) => (
+                  <KeyItem key={name} label={WORDS[name]}>
+                    <Mark name={name} />
+                  </KeyItem>
+                ))}
+              </ul>
+            </div>
           </div>
 
           {selected ? (
@@ -212,13 +256,19 @@ export default function Calendar({ data, today, actions }) {
 function CalendarCell({
   date,
   marks,
+  garden,
   isToday,
   isSelected,
   isCurrent,
+  isBlooming,
+  onBloomed,
   onOpen,
 }) {
-  const words = marks.map((name) => MARKS[name].label);
+  const words = marks.map((name) => WORDS[name]);
   if (isToday) words.unshift("Today");
+  // The colour of a plant shows its subject, so say that in words too.
+  const names = (garden?.subjects ?? []).map((subject) => subject.name);
+  if (names.length > 0) words.push(`Subjects: ${names.join(" and ")}`);
 
   return (
     <button
@@ -230,8 +280,8 @@ function CalendarCell({
       aria-current={isToday ? "date" : undefined}
       className={`flex min-h-16 w-full flex-col items-center gap-1 rounded-lg border p-1 hover:border-accent focus-visible:relative focus-visible:z-10 ${
         isSelected
-          ? "border-accent bg-accent-soft"
-          : "border-line"
+          ? "border-accent bg-surface ring-2 ring-accent"
+          : "border-line bg-(--day)"
       }`}
     >
       <span
@@ -243,10 +293,14 @@ function CalendarCell({
       >
         {Number(date.slice(8))}
       </span>
-      <span className="flex flex-wrap justify-center gap-0.5">
-        {marks.map((name) => (
-          <Mark key={name} name={name} />
-        ))}
+      <span className="flex flex-wrap items-center justify-center gap-0.5">
+        {marks.includes("exam") && <Star />}
+        <Plant {...garden} isBlooming={isBlooming} onBloomed={onBloomed} />
+        {marks
+          .filter((name) => name in LETTERS)
+          .map((name) => (
+            <Mark key={name} name={name} />
+          ))}
       </span>
     </button>
   );

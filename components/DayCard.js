@@ -2,18 +2,23 @@
 
 import { useState } from "react";
 import { flushSync } from "react-dom";
+import { getColour } from "@/lib/colours";
 import { formatDay, formatHours, formatRange } from "@/lib/format";
+import { getPlant } from "@/lib/garden";
 import { ALL_DAY_HOURS, OPPORTUNITY_TYPES } from "@/lib/opportunity";
 import DayHoursForm from "./DayHoursForm";
+import { Plant, Star } from "./Garden";
 
 // One line for a subject, for example "Maths [Revision]   2 hours".
-function Session({ session }) {
+function Session({ session, colour }) {
   return (
-    <li className="flex justify-between gap-4">
+    <li
+      className={`subject-${colour} subject-card flex justify-between gap-4 rounded-lg px-3 py-1.5`}
+    >
       <span className="min-w-0 wrap-break-word">
         {session.name}{" "}
         {session.revision && (
-          <span className="ml-1 rounded bg-accent-soft px-2 py-0.5 text-sm text-accent-ink">
+          <span className="ml-1 rounded bg-surface px-2 py-0.5 text-sm text-accent-ink">
             Revision
           </span>
         )}
@@ -90,6 +95,7 @@ const CARD_COLOURS = {
 // One day, with its exams, activities, sessions and buttons.
 // The plan and the calendar both use it. `idStart` keeps their ids different.
 // `activities` are the opportunities and personal events on this day.
+// `isBlooming` plays the flower animation, and onBloomed runs at its end.
 // `hideStudy` leaves out the study and its buttons, and links to today's work.
 export default function DayCard({
   date,
@@ -100,6 +106,8 @@ export default function DayCard({
   idStart = "day",
   hideStudy = false,
   onRemoveEvent,
+  isBlooming,
+  onBloomed,
 }) {
   const [isEditing, setIsEditing] = useState(false);
   // The calendar can show days that are not in the plan. They have no buttons.
@@ -154,21 +162,32 @@ export default function DayCard({
       tabIndex={-1}
       className={`card ${CARD_COLOURS[status]}`}
     >
-      <h3 className="font-semibold">
-        {formatDay(date)}{" "}
-        {isToday && (
-          <span className="ml-1 rounded bg-good-soft px-2 py-0.5 text-sm text-good">
-            Today
-          </span>
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="font-semibold">
+          {formatDay(date)}{" "}
+          {isToday && (
+            <span className="ml-1 rounded bg-accent-soft px-2 py-0.5 text-sm text-accent-ink">
+              Today
+            </span>
+          )}
+        </h3>
+        {day && !hideStudy && (
+          <Plant
+            {...getPlant(day, data)}
+            isBlooming={isBlooming}
+            onBloomed={onBloomed}
+            className={isToday ? "size-10" : "size-7"}
+          />
         )}
-      </h3>
+      </div>
 
       {exams.map((subject) => (
         <p
           key={subject.id}
-          className="mt-1 font-medium wrap-break-word text-bad"
+          className={`subject-${subject.colour} subject-card mt-1 flex items-center gap-2 rounded-lg px-3 py-1.5 font-medium`}
         >
-          {subject.name} exam
+          <Star />
+          <span className="min-w-0 wrap-break-word">{subject.name} exam</span>
         </p>
       ))}
       {!hideStudy && missed && (
@@ -218,6 +237,7 @@ export default function DayCard({
             <Session
               key={`${session.subjectId}-${session.revision}`}
               session={session}
+              colour={getColour(data.subjects, session.subjectId)}
             />
           ))}
         </ul>
